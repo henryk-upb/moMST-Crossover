@@ -19,6 +19,7 @@ Usage:
 '''
 
 import argparse
+import re
 import math
 import os
 import random
@@ -36,8 +37,28 @@ from analyze_indicator_progress import compute_value_progress_by_class, add_gene
 # fixed operator order, colour and marker (colour follows the operator; the marker is a
 # second encoding so the operators stay distinguishable in greyscale print)
 OPERATOR_ORDER = ['UNION', 'INTER', 'XOR', 'USGS-PRE']
+# names printed in the figures (thesis naming); the registries keep their original names
+DISPLAY_NAMES = {'UNION': 'UCX', 'INTER': 'ICX', 'XOR': 'XCX',
+                 'UNION-S': 'UCX-S', 'INTER-S': 'ICX-S', 'XOR-S': 'XCX-S',
+                 # hybrids with USGS-PRE: HY-<crossover>_<p_c> (thesis macro \HY)
+                 'HYBRID-0.4': 'HY-XCX$_{0.4}$', 'HYB-XCX': 'HY-XCX$_{0.4}$',
+                 'HYB-UCX-S': 'HY-UCX-S$_{0.4}$', 'HYB-ICX-S': 'HY-ICX-S$_{0.4}$', 'HYB-XCX-S': 'HY-XCX-S$_{0.4}$',
+                 'HYB-XCX-DECAY': 'HY-XCX$_{\\mathrm{dec}}$', 'HYB-UCX-S-DECAY': 'HY-UCX-S$_{\\mathrm{dec}}$',
+                 'HYB-XCX-S-DECAY': 'HY-XCX-S$_{\\mathrm{dec}}$',
+                 # adaptive p_c (ex25): survivor counts (NSGA-IIa) / survivors per produced offspring
+                 'HYB-XCX-ADAPT': 'HY-XCX$_{\\mathrm{ad}}$', 'HYB-UCX-S-ADAPT': 'HY-UCX-S$_{\\mathrm{ad}}$',
+                 'HYB-XCX-S-ADAPT': 'HY-XCX-S$_{\\mathrm{ad}}$',
+                 'HYB-XCX-ADAPT-R': 'HY-XCX$_{\\mathrm{ad,r}}$', 'HYB-UCX-S-ADAPT-R': 'HY-UCX-S$_{\\mathrm{ad,r}}$',
+                 'HYB-XCX-S-ADAPT-R': 'HY-XCX-S$_{\\mathrm{ad,r}}$',
+                 # ex27: XCX with the symmetric difference inserted first
+                 'XOR-R': 'XCX-R', 'HYB-XOR-R': 'HY-XCX-R$_{0.4}$'}
+
+
+def display_name(name):
+    return DISPLAY_NAMES.get(name, name)
 PALETTE = ['#2a78d6', '#eb6834', '#1baf7a', '#4a3aa7', '#eda100']  # 5th slot (yellow) validated with the dataviz palette checker
-MARKERS = ['o', 's', '^', 'D', 'v']
+MARKERS = ['o', 's', '^', 'D', 'v', 'X']
+EXTRA_COLOR = '#8c8b87'   # neutral grey for a sixth group, e.g. an exact operator shown as reference next to its sampled variant
 INK, MUTED, GRID = '#0b0b0b', '#52514e', '#e4e3df'
 
 FIGSIZE = (3.5, 3.55)   # inches; shown at 0.49 * textwidth, so fonts shrink only slightly
@@ -54,14 +75,35 @@ def choose_instances(params_rows, seed):
 
 
 def styles(operators):
-    """Fixed colour and marker per group. UNION, INTER, XOR and USGS-PRE always get their own slot;
-    a sampled variant (e.g. UNION-S) gets the slot of its exact operator unless that one is shown
-    too; all other groups (e.g. a hybrid) take the following slots in sorted order."""
+    """Fixed colour and marker per group. UNION, INTER, XOR and USGS-PRE always get their own slot.
+    Variants of an operator take its slot: a sampled variant (UNION-S) and a hybrid built on it
+    (HYB-UCX-S), with the thesis names UCX/ICX/XCX also recognised. If several groups map to the
+    same operator, the operator itself wins, then a sampled variant; the others become ordinary
+    groups. The exact hybrid (HY-XCX: HYB-XCX / HYBRID-0.4) always takes the fifth slot (yellow). All
+    other groups (e.g. decaying-p_c variants) take the free slots in sorted order, so no colour is
+    used twice while there are free ones."""
     operators = set(operators)
+    exact_hybrid_slot = len(OPERATOR_ORDER)
+    thesis_to_registry = {'UCX': 'UNION', 'ICX': 'INTER', 'XCX': 'XOR'}
+
+    def canonical(op):
+        if op in ('HYB-XCX', 'HYBRID-0.4'):   # exact hybrid: own slot, see below
+            return None
+        o = op[4:] if op.startswith('HYB-') else op
+        o = o[:-2] if o.endswith('-S') else o
+        o = thesis_to_registry.get(o, o)
+        return o if o in OPERATOR_ORDER else None
+
+    # each operator slot is claimed once: a sampled variant first (when the exact operator is shown
+    # next to it, it is the reference and gets the extra grey slot), then the operator itself
+    claimed = {}
+    for op in sorted(operators, key = lambda o: (not o.endswith('-S'), o != canonical(o), o)):
+        c = canonical(op)
+        if c is not None and c not in claimed.values():
+            claimed[op] = c
 
     def base(op):
-        b = op[:-2] if op.endswith('-S') else op
-        return b if b in OPERATOR_ORDER and (b == op or b not in operators) else None
+        return claimed.get(op)
 
     known = sorted((op for op in operators if base(op)), key = lambda o: OPERATOR_ORDER.index(base(o)))
     other = sorted(operators - set(known))
@@ -72,10 +114,15 @@ def styles(operators):
         return other, {op: (ramp(0.35 + 0.6 * i / (len(other) - 1)), MARKERS[i % len(MARKERS)])
                        for i, op in enumerate(other)}
     slot = {op: OPERATOR_ORDER.index(base(op)) for op in known}
-    first_free = len(OPERATOR_ORDER) if known else 0
-    slot.update({op: first_free + j for j, op in enumerate(other)})
-    order = known + other
-    return order, {op: (PALETTE[slot[op] % len(PALETTE)], MARKERS[slot[op] % len(MARKERS)]) for op in order}
+    exact = sorted(op for op in other if op in ('HYB-XCX', 'HYBRID-0.4'))[:1]
+    slot.update({op: exact_hybrid_slot for op in exact})
+    other = [op for op in other if op not in exact]
+    used = set(slot.values())
+    free = [i for i in range(len(PALETTE)) if i not in used] + list(range(len(PALETTE), len(PALETTE) + len(other)))
+    slot.update({op: free[j] for j, op in enumerate(other)})
+    order = sorted(known + exact, key = lambda o: slot[o]) + other
+    color = lambda i: PALETTE[i] if i < len(PALETTE) else EXTRA_COLOR if i == len(PALETTE) else PALETTE[i % len(PALETTE)]
+    return order, {op: (color(slot[op]), MARKERS[slot[op] % len(MARKERS)]) for op in order}
 
 
 def new_grid(classes, rows = 2, cols = 2, figsize = FIGSIZE):
@@ -85,6 +132,8 @@ def new_grid(classes, rows = 2, cols = 2, figsize = FIGSIZE):
     fig, axes = plt.subplots(rows, cols, figsize = figsize, squeeze = False)
     for ax, cls in zip(axes.flat, classes):
         ax.set_title(cls, loc = 'left', pad = 3, color = INK, fontweight = 'bold')
+    # every panel gets the style, also when there are more panels than classes (e.g. one row per generation)
+    for ax in axes.flat:
         ax.grid(True, color = GRID, linewidth = 0.5)
         ax.set_axisbelow(True)
         ax.tick_params(length = 2, width = 0.5, colors = MUTED, pad = 2)
@@ -103,8 +152,10 @@ def finish(fig, axes, handles, labels, out_base, ncol = None):
     # more than four entries do not fit into one row at half the text width: two rows
     # (a wide figure can pass ncol = len(labels) to keep a single row)
     if ncol is None:
-        ncol = len(labels) if len(labels) <= 4 else math.ceil(len(labels) / 2)
-    fig.legend(handles, labels, loc = 'lower center', ncol = ncol, frameon = False,
+        # visible length of the names (without mathtext markup such as "$_{0.4}$")
+        text_len = sum(len(re.sub(r'[$_{}]|\\mathrm', '', display_name(l))) for l in labels)
+        ncol = len(labels) if len(labels) <= 4 and text_len <= 35 else math.ceil(len(labels) / 2)
+    fig.legend(handles, [display_name(l) for l in labels], loc = 'lower center', ncol = ncol, frameon = False,
                handletextpad = 0.3, columnspacing = 1.0, borderaxespad = 0.1, markerscale = 1.8)
     rows = math.ceil(len(labels) / ncol)
     legend_height = 0.2 * rows / fig.get_size_inches()[1]   # ~0.2 inch per legend row
@@ -135,7 +186,8 @@ def plot_pf_approximation(rows, registry, algo_cols, chosen, out_base):
     finish(fig, axes, [handles[op] for op in order], order, out_base)
 
 
-def plot_hv_progress(agg, out_base):
+def plot_hv_progress(agg, out_base, ylabel = 'Mean HV', band = True):
+    from analyze_edge_diversity import set_gen_axis   # local: analyze_edge_diversity imports this module
     classes = sorted(agg['class'].unique())
     fig, axes = new_grid(classes)
     order, style = styles(agg['algorithm'].unique())
@@ -145,17 +197,18 @@ def plot_hv_progress(agg, out_base):
         for op in order:
             color, marker = style[op]
             line = sub[sub['algorithm'] == op].sort_values('gen')
-            ax.fill_between(line['gen'], line['q25'], line['q75'], color = color, alpha = 0.15, linewidth = 0)
+            if band:
+                ax.fill_between(line['gen'], line['q25'], line['q75'], color = color, alpha = 0.15, linewidth = 0)
             handles[op], = ax.plot(line['gen'], line['mean'], color = color, marker = marker,
-                                   markersize = 2.5, linewidth = 1, label = op)
+                                   markersize = 2.5, linewidth = 1, label = op,
+                                   markevery = max(1, len(line) // 10))   # long runs: about ten markers
         # generation axis from 0, ticks every 20 (data points every 10)
-        ax.set_xticks(range(0, int(sub['gen'].max()) + 1, 20))
-        ax.set_xlim(0, sub['gen'].max() + 3)
+        set_gen_axis(ax, int(sub['gen'].max()))
         ax.yaxis.set_major_locator(MaxNLocator(4))
     for ax in axes[-1]:
         ax.set_xlabel('Generation', labelpad = 1)
     for ax in axes[:, 0]:
-        ax.set_ylabel('Mean HV', labelpad = 1)
+        ax.set_ylabel(ylabel, labelpad = 1)
     finish(fig, axes, [handles[op] for op in order], order, out_base)
 
 
@@ -206,7 +259,7 @@ def plot_mean_ranks(ranks, out_base):
         ax.spines[side].set_color(MUTED)
 
     handles = [Line2D([], [], color = style[op][0], marker = style[op][1], linestyle = '-', linewidth = 1.2,
-                      markersize = 4.5, markeredgecolor = 'white', markeredgewidth = 0.5, label = op)
+                      markersize = 4.5, markeredgecolor = 'white', markeredgewidth = 0.5, label = display_name(op))
                for op in order]
     handles += [Line2D([], [], linestyle = 'none', label = '')]
     handles += [Line2D([], [], color = MUTED, linestyle = linestyles[gi % len(linestyles)], linewidth = 1.2,

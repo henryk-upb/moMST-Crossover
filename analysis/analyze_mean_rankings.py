@@ -36,6 +36,7 @@ from pymoo.indicators.hv import HV
 from pymoo.indicators.igd import IGD
 from pymoo.util.nds.non_dominated_sorting import NonDominatedSorting
 
+from reference_fronts import load_reference, reference_for
 from analyze_hypervolume import (
     read_params, collect_fronts, collect_trajectories, determine_reference_point, get_git_info,
 )
@@ -97,6 +98,7 @@ def compute_indicator_table(registries, budget_pcts, instances_filter = None, in
     von HV/Epsilon/Delta_p) -- spart bei grossen Instanzen auch Rechenzeit, da
     GD/IGD/Epsilon dann gar nicht erst ausgewertet werden.'''
     records = []
+    reference = load_reference()
     for registry_path, algo_cols in registries:
         rows = read_params(os.path.join(registry_path, 'design.csv'))
         instances = sorted(set(row['instance'] for row in rows))
@@ -112,7 +114,8 @@ def compute_indicator_table(registries, budget_pcts, instances_filter = None, in
             need_hv = 'HV' in indicators
             need_eps_or_dp = 'Epsilon' in indicators or 'Delta_p' in indicators
             if need_hv:
-                hv_ref = determine_reference_point(by_algo, by_algo_traj)
+                # reference point shared by all thesis experiments (reference_fronts.py)
+                hv_ref, _ = reference_for(reference, instance)
                 hv_indicator = HV(ref_point = np.array(hv_ref))
             if need_eps_or_dp:
                 eps_ref = build_reference_set(by_algo)

@@ -5,13 +5,12 @@ pc_sweep_hv.csv and pc_sweep_progress_hv.csv), in the layout of
 make_thesis_figures_operators.py so both can be placed side by side at half the text width:
 
   * pc-sweep-grid:    one panel per class, HV over p_c after 20 (dotted), 50 (dashed) and
-                      100 generations (solid), each run's HV relative to the best final HV
-                      (gen 100) among the p_c values of the same instance and repetition
-                      (100 % = best), mean over all instances and repetitions of the class;
-                      the normalisation makes instances of different HV scale comparable
-  * pc-sweep-overlay: all classes in one panel, HV after 100 generations relative to the best
-                      p_c of the same instance and repetition (100 % = best), mean over the
-                      repetitions, band: quartiles
+                      100 generations (solid), each run's HV relative to the reference front
+                      of the instance (reference_fronts.py, 100 % = non-dominated set of all
+                      solutions of all thesis experiments), mean over all instances and
+                      repetitions of the class
+  * pc-sweep-overlay: all classes in one panel, relative HV after 100 generations (as above),
+                      mean over the repetitions, band: quartiles
 
 Usage:
   python analysis/make_thesis_figures_pc_sweep.py figures/pc_sweep/ex12_pc_sweep_exact_xor \\
@@ -48,11 +47,9 @@ def set_pc_axis(ax):
 
 def plot_grid(final, progress, out_base):
     '''final: pc_sweep_hv.csv (gen 100), progress: pc_sweep_progress_hv.csv (gens 20, 50).'''
-    cols = ['class', 'instance', 'repl', 'p_crossover', 'gen', 'hv']
+    cols = ['class', 'instance', 'repl', 'p_crossover', 'gen', 'hv', 'hv_ref']
     data = pd.concat([progress[cols], final.assign(gen = 100)[cols]])
-    best = final.groupby(['instance', 'repl'])['hv'].max().rename('best').reset_index()
-    data = data.merge(best, on = ['instance', 'repl'])
-    data['hv'] = 100 * data['hv'] / data['best']
+    data['hv'] = 100 * data['hv'] / data['hv_ref']
     agg = data.groupby(['class', 'gen', 'p_crossover'])['hv'].mean().reset_index()
     classes = sorted(agg['class'].unique())
     style = class_style(classes)

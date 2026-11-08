@@ -68,14 +68,15 @@ def objective_fun(tree):
     return tree.get_sum_of_edge_costs()
 
 
-def make_runner(registry_path, max_gens=None):
+def make_runner(registry_path, max_gens=None, crossover_factory=None):
     """
     Builds the runner function expyrimenter calls as runner(jobid, params).
     params["p_crossover"] selects the Mode 1 mixing weight (0.0 and 1.0 are
     the pure-mutation / pure-crossover edge cases, see module docstring);
     max_gens overrides the generation budget for quick smoke tests; leave
     None in production to use the 100-generation default shared with the
-    other ex0X designs.
+    other ex0X designs. crossover_factory(graph, n) replaces the exact XOR
+    crossover (e.g. a sampled operator for ex24); default: setup_crossover.
     """
 
     def run_experiment(jobid, params):
@@ -96,7 +97,7 @@ def make_runner(registry_path, max_gens=None):
         gens = max_gens if max_gens is not None else 100
         max_evals = MU + LAMBDAA * gens
 
-        crossover = setup_crossover(graph, n)
+        crossover = (crossover_factory or setup_crossover)(graph, n)
         mutator = setup_mutator(graph, n)
 
         if pc <= 0.0:

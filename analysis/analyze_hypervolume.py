@@ -201,36 +201,42 @@ def compute_hv_progress_table(by_algo_traj, ref):
 
 def compute_cross_instance_table(params_rows, registry_path, algo_cols):
     '''
-    Runs the per-instance HV pipeline (own reference point per instance, since HV
-    scale is instance-dependent) for EVERY instance in params_rows, then combines
-    all instances into one long DataFrame with two instance-independent measures
-    per (instance, repl, algorithm) block:
-      * rank: 1 = best (highest HV) among the K algorithms in that block
-      * relative_pct: 100 * hv / (best hv in that block) -- 100% = tied for best
+    Runs the per-instance HV pipeline (reference point and reference front of the
+    instance shared by all thesis experiments, see reference_fronts.py) for EVERY
+    instance in params_rows, then combines all instances into one long DataFrame
+    with two instance-independent measures per (instance, repl, algorithm):
+      * rank: 1 = best (highest HV) among the K algorithms in that (instance, repl) block
+      * relative_pct: 100 * hv / HV of the reference front (non-dominated set of all
+        solutions found by all configurations of ex10-ex25), 100% = reference front
     Raw hv itself is NOT comparable across instances (different scale/n), so
     aggregate plots/tests should use rank or relative_pct, not hv, directly.
     '''
+    from reference_fronts import load_reference, reference_for  # imports this module
+    reference = load_reference()
     instances = sorted(set(row['instance'] for row in params_rows))
     frames = []
     for instance in instances:
         by_algo = collect_fronts(params_rows, registry_path, instance, algo_cols)
         if not by_algo:
             continue
-        by_algo_traj = collect_trajectories(params_rows, registry_path, instance, algo_cols)
-        ref = determine_reference_point(by_algo, by_algo_traj)
+        ref, hv_ref = reference_for(reference, instance)
         df = compute_hv_table(by_algo, ref)
         df['instance'] = instance
+        df['hv_ref'] = hv_ref
         frames.append(df)
 
     df_all = pd.concat(frames, ignore_index = True)
     df_all['rank'] = df_all.groupby(['instance', 'repl'])['hv'].rank(ascending = False, method = 'average')
-    block_max = df_all.groupby(['instance', 'repl'])['hv'].transform('max')
-    df_all['relative_pct'] = 100.0 * df_all['hv'] / block_max
+    df_all['relative_pct'] = 100.0 * df_all['hv'] / df_all['hv_ref']
     return df_all
 
 
 def holm_correction(pvals):
-    '''Holm-Bonferroni adjusted p-values, order-preserving w.r.t. the input.'''
+    '''Holm-Bonferroni adjusted p-values, order-preserving w.r.t. the input.
+
+    A NaN p-value (no test possible, e.g. both samples identical) is treated as 1.0; otherwise
+    sorted() places it arbitrarily and corrupts the adjusted values of the other comparisons.'''
+    pvals = [1.0 if p != p else float(p) for p in pvals]
     m = len(pvals)
     order = sorted(range(m), key = lambda i: pvals[i])
     adjusted = [0.0] * m

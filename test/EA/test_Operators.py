@@ -1,8 +1,11 @@
+import pytest
 from Graph.generators.GraphGenerator import GraphGenerator
 from Graph.generators.RandomSpanningTreeGenerator import RandomSpanningTreeGenerator
 from Graph.utils.ConstraintChecks import get_degree_constraint_check
 from EA.Operators import InsertionFirstGlobalMutator
-from EA.Operators import MergeCrossover
+# MergeCrossover (Bossek's original union crossover) was removed in commit 852e10b and replaced by
+# UnionCrossover, which has no degree-constraint support; its tests are skipped below
+MergeCrossover = None
 from EA.Operators import EdgeExchangeMutator
 from EA.Operators import SGSECJMutator
 from EA.Operators import SGSImprovedMutator
@@ -131,6 +134,7 @@ def test_EdgeExchangeMutator_on_random_graphs():
             assert 0 <= operator.get_stats()['no_cycle_edges'] <= n
 
 
+@pytest.mark.skip(reason = 'MergeCrossover was removed in commit 852e10b (replaced by UnionCrossover)')
 def test_MergeCrossover_on_random_graphs():
     n = 30
     for _ in range(50):
@@ -144,6 +148,7 @@ def test_MergeCrossover_on_random_graphs():
         assert child.is_spanning_tree()
 
 
+@pytest.mark.skip(reason = 'MergeCrossover was removed in commit 852e10b (replaced by UnionCrossover)')
 def test_MergeCrossover_on_random_graphs_with_degree_constraint():
     n = 30
     for _ in range(50):

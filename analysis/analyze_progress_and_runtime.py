@@ -4,17 +4,25 @@ Progress over the generations and runtime of several configurations on ALL insta
 registry (e.g. ex19: UNION, INTER, XOR, USGS-PRE, HYBRID-0.4), in the compact thesis layout of
 make_thesis_figures_operators.py (one panel per class).
 
-Per instance, one reference point is shared by all runs and logged generations. Within each
-(instance, repl) block, every HV is divided by the best final HV (generation 100) of all
-configurations in that block (relative HV, 100 % = best final result of the block); ranks are
-computed among the configurations of the block at every logged generation (1 = highest HV).
+Per instance, the reference point and the reference front are shared by all thesis experiments
+(reference_fronts.py): every HV is divided by the HV of the non-dominated set of all solutions
+found by all configurations of ex10-ex25 over all generations and repetitions (relative HV,
+100 % = reference front). Ranks are computed among the configurations of each (instance, repl)
+block at every logged generation (1 = highest HV).
 
 Figures:
   * rel-hv-progress:   mean relative HV over the generations (band: quartiles)
   * rank-progress:     mean rank over the generations
   * final-ecdf:        ECDF of the final relative HV (generation 100)
+  * final-boxplot:     boxplot of the final relative HV (generation 100) per configuration; black
+                       outlines, median line in the configuration's colour
+  * final-boxplot-abs: as final-boxplot, but the absolute final HV on one instance per class
+                       (chosen like make_thesis_figures_operators.py --seed)
+  * hv-progress:       mean absolute HV over the generations on the same instances (band: quartiles),
+                       or the HV of one repetition with --hv-repl
   * runtime:           CPU time per run (median, band: quartiles) per configuration and class
-  * quality-runtime:   median CPU time vs. mean final relative HV per configuration and class
+  * quality-runtime:   median CPU time vs. median final relative HV per configuration and class
+                       (bars: quartiles)
 
 Usage:
   python analysis/analyze_progress_and_runtime.py results/approximations/ex19_hybrid_vs_pure_runtime \\
@@ -33,30 +41,34 @@ import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
 from matplotlib.ticker import MaxNLocator
 
-from analyze_hypervolume import (read_params, collect_fronts, collect_trajectories, determine_reference_point,
+from analyze_hypervolume import (read_params, collect_trajectories,
                                  hypervolume_2d, infer_instance_class, archive_generic_run)
 from analyze_edge_diversity import set_gen_axis
-from make_thesis_figures_operators import new_grid, finish, styles, MUTED, FONT
+from reference_fronts import load_reference, reference_for, relative_hv
+from make_thesis_figures_operators import (new_grid, finish, styles, display_name, choose_instances, plot_hv_progress,
+                                          MUTED, FONT)
 
 
-def load(registry, algo_col):
+def load(registry, algo_col, only = None):
+    """only: configurations to keep (default: all); relative HV and ranks are computed among these."""
     rows = read_params(os.path.join(registry, 'design.csv'))
+    if only:
+        rows = [r for r in rows if r[algo_col] in only]
     records = []
+    reference = load_reference()
     for instance in sorted({r['instance'] for r in rows}):
         traj = collect_trajectories(rows, registry, instance, [algo_col])
-        ref = determine_reference_point(collect_fronts(rows, registry, instance, [algo_col]), traj)
+        ref, hv_ref = reference_for(reference, instance)
         cls = infer_instance_class(instance)
         for algo, repls in traj.items():
             for repl, gens in repls:
                 for gen, pts in gens.items():
                     records.append(dict(**{'class': cls}, instance = instance, repl = int(repl),
-                                        algorithm = algo, gen = gen, hv = hypervolume_2d(pts, ref)))
+                                        algorithm = algo, gen = gen, hv = hypervolume_2d(pts, ref),
+                                        hv_ref = hv_ref))
         print(f'{cls} {os.path.basename(instance)}', flush = True)
     df = pd.DataFrame(records)
-    last = df['gen'].max()
-    best = df[df['gen'] == last].groupby(['instance', 'repl'])['hv'].max().rename('best')
-    df = df.join(best, on = ['instance', 'repl'])
-    df['rel_hv'] = 100 * df['hv'] / df['best']
+    df['rel_hv'] = relative_hv(df['hv'], df['hv_ref'])
     df['rank'] = df.groupby(['instance', 'repl', 'gen'])['hv'].rank(ascending = False, method = 'average')
 
     times = []
@@ -85,10 +97,15 @@ def line_panels(df, value, ylabel, out_base, band = True, start_gen = 0, invert 
             line = sub[sub['algorithm'] == algo].sort_values('gen')
             if band:
                 ax.fill_between(line['gen'], line['q25'], line['q75'], color = color, alpha = 0.15, linewidth = 0)
+            # long runs (e.g. 1000 generations, logged every 10): about ten markers per line
             handles[algo], = ax.plot(line['gen'], line['mean'], color = color, marker = marker, markersize = 2,
-                                     linewidth = 0.9, label = algo)
-        ax.ticklabel_format(axis = 'y', style = 'plain')
+                                     linewidth = 0.9, label = algo, markevery = max(1, len(line) // 10))
+        ax.ticklabel_format(axis = 'y', style = 'plain', useOffset = False)
         ax.yaxis.set_major_locator(MaxNLocator(4))
+        lo, hi = sub['mean'].min(), sub['mean'].max()
+        if value != 'rank' and hi - lo < 1e-9:
+            # flat lines (e.g. every run at 100 % in C4): narrow axis just below the value
+            ax.set_ylim(lo - 0.1, hi + 0.01)
         if value == 'rank':
             n = len(order)
             ax.set_yticks(range(1, n + 1))
@@ -123,6 +140,44 @@ def final_ecdf(df, out_base):
     for ax in axes[:, 0]:
         ax.set_ylabel('$F(x)$', labelpad = 1)
     finish(fig, axes, [handles[a] for a in order], order, out_base)
+
+
+def final_boxplot(df, out_base, value = 'rel_hv', ylabel = 'Final relative HV (%)', chosen = None):
+    """chosen: {class: instance} -- only these instances (one per class), e.g. for the absolute
+    HV, which cannot be pooled over the instances of a class (they differ by 10-20 % in scale)."""
+    from make_thesis_figures_operators import INK
+    final = df[df['gen'] == df['gen'].max()]
+    if chosen is not None:
+        final = final[final['instance'].isin(chosen.values())]
+    classes = sorted(final['class'].unique())
+    fig, axes = new_grid(classes)
+    order, style = styles(final['algorithm'].unique())
+    for ax, cls in zip(axes.flat, classes):
+        sub = final[final['class'] == cls]
+        data = [sub[sub['algorithm'] == a][value].values for a in order]
+        bp = ax.boxplot(data, widths = 0.6, patch_artist = True,
+                        flierprops = dict(marker = 'o', markersize = 1.5, markerfacecolor = MUTED,
+                                          markeredgecolor = 'none', alpha = 0.6))
+        for i, a in enumerate(order):
+            bp['boxes'][i].set(facecolor = 'none', edgecolor = INK, linewidth = 0.7)
+            bp['medians'][i].set(color = style[a][0], linewidth = 1.8)
+            for part in ('whiskers', 'caps'):
+                for line in bp[part][2 * i:2 * i + 2]:
+                    line.set(color = INK, linewidth = 0.6)
+        ax.set_xticks([])
+        ax.grid(False, axis = 'x')
+        values = np.concatenate(data)
+        if values.max() - values.min() < 1e-9:
+            # no spread at all (e.g. every run reaches 100 % in C4): a narrow axis just below the value
+            # instead of matplotlib's default +-5 % around it
+            ax.set_ylim(values.min() - 0.1, values.max() + 0.01)
+        if chosen is None:
+            ax.ticklabel_format(axis = 'y', style = 'plain')
+        ax.yaxis.set_major_locator(MaxNLocator(4))
+    for ax in axes[:, 0]:
+        ax.set_ylabel(ylabel, labelpad = 1)
+    handles = [Line2D([], [], color = style[a][0], linewidth = 1.8) for a in order]
+    finish(fig, axes, handles, order, out_base)
 
 
 def runtime_panels(times, out_base):
@@ -205,7 +260,7 @@ def runtime_wide(times, out_base, table_font = None, display_width_pt = None, te
         ref = medians[order.index('USGS-PRE')]
         rows.append([f'{m / ref:.2f}×' for m in medians])
         labels.append('Factor (USGS-PRE = 1)')
-    table = ax.table(cellText = rows, colLabels = order, rowLabels = labels, cellLoc = 'center',
+    table = ax.table(cellText = rows, colLabels = [display_name(a) for a in order], rowLabels = labels, cellLoc = 'center',
                      rowLoc = 'right', bbox = [0, -0.48, 1, 0.42])
     table.auto_set_font_size(False)
     font = matplotlib.font_manager.FontProperties(fname = table_font) if table_font else None
@@ -254,7 +309,7 @@ def runtime_wide(times, out_base, table_font = None, display_width_pt = None, te
 
 def quality_runtime(df, times, out_base):
     final = df[df['gen'] == df['gen'].max()].groupby(['class', 'algorithm'])['rel_hv'].agg(
-        hv = 'mean', hv25 = lambda s: s.quantile(0.25), hv75 = lambda s: s.quantile(0.75))
+        hv = 'median', hv25 = lambda s: s.quantile(0.25), hv75 = lambda s: s.quantile(0.75))
     cpu = times.groupby(['class', 'algorithm'])['cpu'].agg(
         t = 'median', t25 = lambda s: s.quantile(0.25), t75 = lambda s: s.quantile(0.75))
     d = final.join(cpu).reset_index()
@@ -276,7 +331,7 @@ def quality_runtime(df, times, out_base):
         ax.xaxis.set_major_locator(MaxNLocator(4))
         ax.yaxis.set_major_locator(MaxNLocator(4))
     for ax in axes[:, 0]:
-        ax.set_ylabel('Final relative HV (%)', labelpad = 1)
+        ax.set_ylabel('Median final rel. HV (%)', labelpad = 1)
     # one shared x label: two per-panel labels of this length overlap at half text width
     fig.text(0.55, 0.115, 'Median CPU time per run (s)', ha = 'center', fontsize = FONT)
     finish(fig, axes, [handles[a] for a in order], order, out_base)
@@ -295,6 +350,15 @@ def main():
     parser.add_argument('--table-font', default = None, help = 'font file for the runtime table (thesis text font)')
     parser.add_argument('--table-width-pt', type = float, default = None,
                         help = 'width at which the runtime figure is shown in the thesis (pt), to match the text size')
+    parser.add_argument('--hv-repl', type = int, default = None,
+                        help = 'hv-progress: plot this single repetition instead of the mean over all repetitions')
+    parser.add_argument('--start-gen', type = int, default = 10,
+                        help = 'first generation of rel-hv-progress and hv-progress (default: 10; e.g. 100 '
+                               'for long runs, so the early generations do not compress the y-axis)')
+    parser.add_argument('--only', default = None,
+                        help = 'comma-separated configurations to include (default: all of the registry)')
+    parser.add_argument('--seed', type = int, default = 1,
+                        help = 'seed for choosing one instance per class for final-boxplot-abs (default: 1)')
     parser.add_argument('--note', default = '')
     args = parser.parse_args()
 
@@ -303,14 +367,29 @@ def main():
     out_dir = args.out or os.path.join('figures', 'thesis', label)
     os.makedirs(out_dir, exist_ok = True)
 
-    df, times = load(args.registry_path, args.algo_col)
+    df, times = load(args.registry_path, args.algo_col, args.only.split(',') if args.only else None)
     base = lambda name: os.path.join(out_dir, f'{prefix}-{name}')
-    line_panels(df, 'rel_hv', 'Relative HV (%)', base('rel-hv-progress'), start_gen = 10)
+    line_panels(df, 'rel_hv', 'Relative HV (%)', base('rel-hv-progress'), start_gen = args.start_gen)
     line_panels(df, 'rank', 'Mean rank', base('rank-progress'), band = False, start_gen = 10, invert = True)
     line_panels(df, 'rank', 'Mean rank', base('rank-progress-wide'), band = False, start_gen = 10, invert = True,
                 wide = True)
     final_ecdf(df, base('final-ecdf'))
-    names = ['rel-hv-progress', 'rank-progress', 'rank-progress-wide', 'final-ecdf']
+    final_boxplot(df, base('final-boxplot'))
+    chosen = choose_instances(read_params(os.path.join(args.registry_path, 'design.csv')), args.seed)
+    final_boxplot(df, base('final-boxplot-abs'), value = 'hv', ylabel = 'Final HV', chosen = chosen)
+    for cls, inst in sorted(chosen.items()):
+        print(f'final-boxplot-abs, hv-progress {cls}: {os.path.basename(inst)}')
+    # absolute HV over the generations on the same instances (mean, band: quartiles), from generation 10
+    sel = df[df['instance'].isin(chosen.values()) & (df['gen'] >= args.start_gen)]
+    if args.hv_repl is not None:
+        # a single run per class instead of the mean over the repetitions
+        sel = sel[sel['repl'] == args.hv_repl]
+    hv_agg = sel.groupby(['class', 'algorithm', 'gen'])['hv'].agg(
+        mean = 'mean', q25 = lambda v: v.quantile(0.25), q75 = lambda v: v.quantile(0.75)).reset_index()
+    plot_hv_progress(hv_agg, base('hv-progress'), ylabel = 'HV' if args.hv_repl is not None else 'Mean HV',
+                     band = args.hv_repl is None)
+    names = ['rel-hv-progress', 'rank-progress', 'rank-progress-wide', 'final-ecdf', 'final-boxplot',
+             'final-boxplot-abs', 'hv-progress']
     if times['cpu'].notna().all():
         runtime_panels(times, base('runtime'))
         runtime_wide(times, base('runtime-wide'), table_font = args.table_font, display_width_pt = args.table_width_pt)

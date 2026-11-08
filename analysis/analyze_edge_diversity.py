@@ -77,7 +77,7 @@ def set_gen_axis(ax, max_gen):
     '''Generation axis from 0; tick labels every 20 generations for the full run, every
     5 (minor tick every generation) for a zoom on the first generations, where a data
     point is shown for every generation.'''
-    step = 20 if max_gen > 40 else 5
+    step = 250 if max_gen > 200 else 20 if max_gen > 40 else 5   # long runs (e.g. 1000 generations): every 250
     ax.set_xticks(range(0, max_gen + 1, step))
     if step == 5:
         ax.xaxis.set_minor_locator(MultipleLocator(1))

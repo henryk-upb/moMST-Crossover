@@ -62,7 +62,9 @@ def make_runner(registry_path, max_gens=None):
         gens = max_gens if max_gens is not None else GENS
         max_evals = MU + LAMBDAA * gens
 
-        if operator in CROSSOVER_OPERATORS:
+        # "XOR" (exact XCX, identical to ex10) was added later with extend_registry.py, so that the
+        # sampled operators can be compared with their exact counterpart in the same registry
+        if operator in CROSSOVER_OPERATORS or operator == "XOR":
             algo_kwargs = dict(crossover=setup_crossover(graph, operator, n), mutator=None)
         elif operator == "USGS-PRE":
             algo_kwargs = dict(crossover=None, mutator=setup_mutator(graph, operator, n))

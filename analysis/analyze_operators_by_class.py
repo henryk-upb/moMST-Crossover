@@ -6,7 +6,7 @@ For every instance the hypervolume of each run is computed with the instance's o
 reference point (compute_cross_instance_table() in analyze_hypervolume.py). Since raw
 HV is not comparable between instances, each (instance, repl) block is reduced to
   * rank          (1 = highest HV among the operators of that block)
-  * relative_pct  (100 * hv / best hv of that block)
+  * relative_pct  (100 * hv / HV of the reference front, see reference_fronts.py)
 and these are aggregated per instance class C1-C4. Friedman and pairwise Wilcoxon
 signed-rank tests (Holm-corrected) run per class, blocked over (instance, repl).
 
@@ -77,7 +77,7 @@ def plot_relative_hv(df, operators, out_path):
         for side in ('top', 'right', 'left'):
             ax.spines[side].set_visible(False)
         ax.spines['bottom'].set_color(GRID)
-    axes[0].set_ylabel('HV relative to best run of the block (%)', fontsize = 9, color = MUTED)
+    axes[0].set_ylabel('HV relative to the reference front (%)', fontsize = 9, color = MUTED)
     fig.suptitle('Final hypervolume per operator and instance class (y-axis differs per panel)',
                   fontsize = 11, color = INK, x = 0.01, ha = 'left')
     fig.tight_layout(rect = (0, 0, 1, 0.95))
@@ -117,7 +117,7 @@ def main():
     summary['algorithm'] = pd.Categorical(summary['algorithm'], operators, ordered = True)
     summary = summary.sort_values(['class', 'algorithm'])
 
-    lines = ['=== Summary per class (rank 1 = best; relative HV in % of the best run per block) ===',
+    lines = ['=== Summary per class (rank 1 = best; relative HV in % of the reference front) ===',
              summary.round(3).to_string(index = False)]
     for cls in sorted(df['class'].unique()):
         sub = df[df['class'] == cls]

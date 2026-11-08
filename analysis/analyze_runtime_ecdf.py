@@ -3,11 +3,11 @@
 Runtime ECDF ("how fast are HV targets reached"), as in the COCO/BBOB benchmarking platform,
 for any registry whose runs logged their population (trajectory.csv, log_every = 10).
 
-Per instance, one reference point is shared by all runs and logged generations (final fronts +
-trajectory snapshots, as determine_reference_point() in analyze_hypervolume.py). The best HV
-of the instance is the highest HV any run reached at any logged generation. For every run and
-every target tau (fraction of that best HV), the first-hitting generation is the first logged
-generation at which the run's HV is >= tau * best HV (infinite if it never gets there).
+Per instance, the reference point and the reference front are shared by all thesis experiments
+(reference_fronts.py): the targets are fractions tau of the HV of the non-dominated set of all
+solutions found by all configurations of ex10-ex25 over all generations and repetitions. For
+every run and every target tau, the first-hitting generation is the first logged generation at
+which the run's HV is >= tau * HV(reference front) (infinite if it never gets there).
 
 The ECDF of an algorithm in a class at generation t is the fraction of all (run, target) pairs
 of that class whose target was reached by generation t. It can only rise; a curve that rises
@@ -36,25 +36,27 @@ import matplotlib
 matplotlib.use('Agg')
 from matplotlib.ticker import MultipleLocator
 
-from analyze_hypervolume import (read_params, collect_fronts, collect_trajectories, determine_reference_point,
+from analyze_hypervolume import (read_params, collect_trajectories,
                                  hypervolume_2d, infer_instance_class, archive_generic_run)
 from analyze_edge_diversity import set_gen_axis
+from reference_fronts import load_reference, reference_for
 from make_thesis_figures_operators import new_grid, finish, styles
 
 TARGETS = [0.90, 0.95, 0.97, 0.98, 0.99, 0.995, 0.999]
 
 
-def first_hits(registry, algo_col, targets):
+def first_hits(registry, algo_col, targets, only = None):
     rows = read_params(os.path.join(registry, 'design.csv'))
+    if only:   # configurations to keep
+        rows = [r for r in rows if r[algo_col] in only]
     records = []
+    reference = load_reference()
     for instance in sorted({r['instance'] for r in rows}):
-        fronts = collect_fronts(rows, registry, instance, [algo_col])
         traj = collect_trajectories(rows, registry, instance, [algo_col])
-        ref = determine_reference_point(fronts, traj)
+        ref, best = reference_for(reference, instance)
         cls = infer_instance_class(instance)
         curves = {(algo, repl): {g: hypervolume_2d(pts, ref) for g, pts in gens.items()}
                   for algo, repls in traj.items() for repl, gens in repls}
-        best = max(hv for curve in curves.values() for hv in curve.values())
         for (algo, repl), curve in curves.items():
             gens = sorted(curve)
             for tau in targets:
@@ -86,7 +88,7 @@ def plot(curves, out_base):
             handles[algo], = ax.step(line['gen'], line['fraction'], where = 'post', color = color,
                                      linewidth = 1, label = algo)
             ax.plot(line['gen'], line['fraction'], linestyle = 'none', marker = marker, markersize = 2,
-                    color = color)
+                    color = color, markevery = max(1, len(line) // 10))   # long runs: about ten markers
         ax.set_ylim(-0.02, 1.02)
         ax.yaxis.set_major_locator(MultipleLocator(0.25))
         ax.ticklabel_format(axis = 'y', style = 'plain')
@@ -105,6 +107,8 @@ def main():
     parser.add_argument('--prefix', default = None, help = 'file name prefix (default: registry name)')
     parser.add_argument('--targets', default = ','.join(str(t) for t in TARGETS),
                         help = 'comma-separated HV targets as fractions of the best HV of the instance')
+    parser.add_argument('--only', default = None,
+                        help = 'comma-separated configurations to include (default: all of the registry)')
     parser.add_argument('--out', default = None, help = 'default: figures/thesis/<registry name>')
     parser.add_argument('--thesis-dir', default = None, help = 'also copy the PDF into this directory')
     parser.add_argument('--archive-dir', default = 'analysis_log')
@@ -118,7 +122,7 @@ def main():
     os.makedirs(out_dir, exist_ok = True)
     targets = [float(t) for t in args.targets.split(',')]
 
-    hits = first_hits(args.registry_path, args.algo_col, targets)
+    hits = first_hits(args.registry_path, args.algo_col, targets, args.only.split(',') if args.only else None)
     gens = sorted(g for g in set(hits['first_hit']) if g != math.inf) or [0]
     gens = list(range(0, int(max(gens)) + 1, 10)) if gens else [0]
     curves = ecdf(hits, gens)

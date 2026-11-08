@@ -3,11 +3,13 @@
 Best p_crossover over the WHOLE run ("anytime" view) for a p_crossover sweep registry
 (e.g. ex17: exact XOR + USGS-PRE, p_crossover in {0.0, ..., 1.0}, all instances).
 
-For every instance one reference point is shared by all runs and logged generations
-(as in analyze_pc_sweep.py). For every run the HV of each logged population (generations
-10, 20, ..., 100) is computed, and within each block (instance, repl, generation)
-  * relative HV = 100 * hv / best hv among the p_crossover values of that block
-  * rank        = rank among the p_crossover values of that block (1 = highest HV)
+For every instance the reference point and the reference front are shared by all thesis
+experiments (reference_fronts.py). For every run the HV of each logged population (generations
+10, 20, ..., 100) is computed, and
+  * relative HV = 100 * hv / HV of the non-dominated set of all solutions found by all
+                  configurations of ex10-ex25 over all generations and repetitions
+  * rank        = rank among the p_crossover values of the block (instance, repl, generation)
+                  (1 = highest HV)
 The anytime score of a run is its relative HV averaged over all checkpoints, i.e. the
 normalised area under its HV-over-generations curve. Per class, the p_crossover with the
 highest mean anytime score is "best"; every other value is compared with it by a paired
@@ -37,7 +39,8 @@ import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
 from scipy.stats import wilcoxon
 
-from analyze_hypervolume import (read_params, collect_fronts, collect_trajectories, determine_reference_point,
+from reference_fronts import load_reference, reference_for, relative_hv
+from analyze_hypervolume import (read_params, collect_trajectories,
                                  hypervolume_2d, infer_instance_class, holm_correction, archive_generic_run)
 from make_thesis_figures_operators import new_grid, PALETTE, MARKERS, INK, MUTED, GRID, FIGSIZE, FONT
 
@@ -45,10 +48,10 @@ from make_thesis_figures_operators import new_grid, PALETTE, MARKERS, INK, MUTED
 def load_checkpoint_hv(registry):
     rows = read_params(os.path.join(registry, 'design.csv'))
     records = []
+    reference = load_reference()
     for instance in sorted({r['instance'] for r in rows}):
         traj = collect_trajectories(rows, registry, instance, ['p_crossover'])
-        # same reference point as analyze_pc_sweep.py: final fronts + all trajectory snapshots
-        ref = determine_reference_point(collect_fronts(rows, registry, instance, ['p_crossover']), traj)
+        ref, hv_ref = reference_for(reference, instance)
         cls = infer_instance_class(instance)
         for pc, repls in traj.items():
             for repl, gens in repls:
@@ -56,11 +59,12 @@ def load_checkpoint_hv(registry):
                     if gen == 0:
                         continue  # identical random initial population for all p_c
                     records.append(dict(**{'class': cls}, instance = instance, repl = int(repl),
-                                        p_crossover = float(pc), gen = gen, hv = hypervolume_2d(pts, ref)))
+                                        p_crossover = float(pc), gen = gen, hv = hypervolume_2d(pts, ref),
+                                        hv_ref = hv_ref))
         print(f'{cls} {os.path.basename(instance)}: {sum(len(r) for r in traj.values())} runs', flush = True)
     df = pd.DataFrame(records)
     block = ['instance', 'repl', 'gen']
-    df['relative_pct'] = 100 * df['hv'] / df.groupby(block)['hv'].transform('max')
+    df['relative_pct'] = relative_hv(df['hv'], df['hv_ref'])
     df['rank'] = df.groupby(block)['hv'].rank(ascending = False, method = 'average')
     return df
 

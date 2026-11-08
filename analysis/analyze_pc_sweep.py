@@ -49,8 +49,9 @@ import matplotlib
 import matplotlib.pyplot as plt
 import pandas as pd
 
+from reference_fronts import load_reference, reference_for, relative_hv
 from analyze_hypervolume import (
-    read_params, collect_fronts, collect_trajectories, determine_reference_point,
+    read_params, collect_fronts, collect_trajectories,
     compute_hv_table, compute_hv_progress_table, infer_instance_class, archive_generic_run,
 )
 
@@ -63,12 +64,11 @@ def compute_pc_sweep_tables(rows, registry_path, progress_gens=PROGRESS_GENS):
     '''Returns (df_final, df_progress).
 
     df_final: class, instance, p_crossover, repl, hv, rank, relative_pct -- one row per
-    (instance, p_crossover, repl), final (gen=100) front. Reference point shared within each
-    instance (final fronts + trajectory snapshots, like analyze_hypervolume's
-    determine_reference_point); relative_pct = 100 * hv / (best hv among the 11 p_crossover
-    stages of that instance+repl) -- scale-independent across classes, same principle as
-    analyze_hypervolume.compute_cross_instance_table (reimplemented here, not called directly,
-    so the SAME per-instance reference point can be reused for df_progress below).
+    (instance, p_crossover, repl), final (gen=100) front. Reference point and reference front
+    shared by all thesis experiments (reference_fronts.py); relative_pct = 100 * hv / HV of the
+    non-dominated set of all solutions found by all configurations of ex10-ex25 over all
+    generations and repetitions -- scale-independent across classes. hv_ref is kept in both
+    tables so the progress lines can be normalised the same way.
 
     df_progress: class, instance, p_crossover, repl, gen, hv -- HV of the population snapshot
     after `gen` generations (from trajectory.csv, log_every=10 in the runner), restricted to
@@ -76,23 +76,26 @@ def compute_pc_sweep_tables(rows, registry_path, progress_gens=PROGRESS_GENS):
     instances = sorted(set(row['instance'] for row in rows))
     final_frames = []
     progress_frames = []
+    reference = load_reference()
     for instance in instances:
         by_pc = collect_fronts(rows, registry_path, instance, ['p_crossover'])
         if not by_pc:
             continue
         by_pc_traj = collect_trajectories(rows, registry_path, instance, ['p_crossover'])
-        ref = determine_reference_point(by_pc, by_pc_traj)
+        ref, hv_ref = reference_for(reference, instance)
         cls = infer_instance_class(instance)
 
         df_final = compute_hv_table(by_pc, ref)
         df_final['instance'] = instance
         df_final['class'] = cls
+        df_final['hv_ref'] = hv_ref
         final_frames.append(df_final)
 
         df_prog = compute_hv_progress_table(by_pc_traj, ref)
         df_prog = df_prog[df_prog['gen'].isin(progress_gens)].copy()
         df_prog['instance'] = instance
         df_prog['class'] = cls
+        df_prog['hv_ref'] = hv_ref
         progress_frames.append(df_prog)
 
         print(f"{cls} ({os.path.basename(instance)}): Referenzpunkt = {ref}, {len(df_final)} Laeufe")
@@ -101,8 +104,7 @@ def compute_pc_sweep_tables(rows, registry_path, progress_gens=PROGRESS_GENS):
     df_final = df_final.rename(columns={'algorithm': 'p_crossover'})
     df_final['p_crossover'] = df_final['p_crossover'].astype(float)
     df_final['rank'] = df_final.groupby(['instance', 'repl'])['hv'].rank(ascending=False, method='average')
-    block_max = df_final.groupby(['instance', 'repl'])['hv'].transform('max')
-    df_final['relative_pct'] = 100.0 * df_final['hv'] / block_max
+    df_final['relative_pct'] = relative_hv(df_final['hv'], df_final['hv_ref'])
 
     df_progress = pd.concat(progress_frames, ignore_index=True)
     df_progress = df_progress.rename(columns={'algorithm': 'p_crossover'})

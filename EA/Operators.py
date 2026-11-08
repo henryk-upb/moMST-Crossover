@@ -1660,6 +1660,80 @@ class XORCrossover(Recombinator):
         return self.child
 
 
+class XORCrossoverInheritFirst(Recombinator):
+    """
+    XOR Crossover with symmetric difference first (XOR-R), test variant of XORCrossover.
+
+    Same candidate sets as XORCrossover: R = E(T1) XOR E(T2) and, only as a
+    fallback when (V, R) is not connected, the intersection I = E(T1) n E(T2).
+    The difference lies in the fallback: XORCrossover merges R and I into one
+    lambda-ordered list, so intersection edges can displace edges of R.
+    Here the edges of R are always inserted first (in lambda-order, an edge of
+    R is only skipped if it closes a cycle with edges of R), and the
+    intersection edges are added on top, in lambda-order, only to connect the
+    remaining components. If (V, R) is connected, the result is identical to
+    XORCrossover (same random numbers are consumed).
+
+    Counts self.n_calls and self.n_fallback (calls in which (V, R) was not
+    connected) for the analysis of how often the fallback is used.
+
+    Spanning tree constraints: not supported.
+    """
+
+    def __init__(
+        self,
+        graph: Graph,
+        edge_orderer: EdgeOrderer | None = None,
+        weight_sampler: WeightSampler | None = None,
+    ) -> None:
+        super().__init__()
+
+        self.graph = graph
+        self.edge_orderer = edge_orderer if edge_orderer is not None else EdgeOrdererExact()
+        self.weight_sampler = weight_sampler if weight_sampler is not None else RandomWeightSampler()
+        self.n_calls = 0
+        self.n_fallback = 0
+
+    def create(self, tree1: Graph, tree2: Graph) -> Graph:
+        assert tree1.is_spanning_tree()
+        assert tree2.is_spanning_tree()
+
+        q = tree1.get_q()
+        self.child = tree1.copy(copy_edges = False)
+
+        intersection_edges = []
+        candidate_edges = [e for e in tree1.get_edges() if not tree2.has_edge(e.v, e.w)]
+        for e in tree2.get_edges():
+            if tree1.has_edge(e.v, e.w):
+                intersection_edges.append(e)
+            else:
+                candidate_edges.append(e)
+
+        sym_diff_graph = tree1.copy(copy_edges = False)
+        for e in candidate_edges:
+            sym_diff_graph.add_edge(e.copy(), check_exists = False)
+        fallback = not CC(sym_diff_graph).is_connected()
+
+        self.n_calls += 1
+        lambdas = self.weight_sampler.sample(q)[0]
+
+        # R first (lambda-order), then I on top (lambda-order) only if needed
+        relevant_edges = self.edge_orderer.order(candidate_edges, lambdas)
+        if fallback:
+            self.n_fallback += 1
+            relevant_edges = list(relevant_edges) + list(self.edge_orderer.order(intersection_edges, lambdas))
+
+        self.child = KruskalRelink(
+            self.graph,
+            relevant_edges,
+            self.child
+        ).solve().get_solution()
+
+        assert self.child.is_spanning_tree()
+
+        return self.child
+
+
 class XORCrossoverAsymmetric(Recombinator):
     """
     Asymmetric XOR Crossover (XOR-A) recombination operator.
