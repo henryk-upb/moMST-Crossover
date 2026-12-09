@@ -3,7 +3,7 @@
 Shared reference for the relative hypervolume of every thesis figure and table.
 
 For every instance, the reference front is the non-dominated set of ALL solutions found by
-ALL configurations of the thesis experiments ex10-ex25, plus the two early 1000-generation
+ALL configurations of the thesis experiments ex10-ex29, ex30 and ex32 (n = 100), plus the two early 1000-generation
 runs ex05_1000gens_* (only instance C1 _6, n = 100): every logged population of every
 generation snapshot (trajectory.csv, every 10 generations) and the final front (pf.csv), over
 all repetitions. The reference point is shared as well: the largest c1 and c2 over all these
@@ -33,10 +33,20 @@ from analyze_hypervolume import hypervolume_2d
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 APPROX = os.path.join(ROOT, 'results', 'approximations')
-OUT_DIR = os.path.join(ROOT, 'results', 'reference_fronts')
+# REFERENCE_FRONTS_DIR selects another reference (e.g. results/reference_fronts_n50 for ex31)
+OUT_DIR = os.path.join(ROOT, os.environ.get('REFERENCE_FRONTS_DIR', os.path.join('results', 'reference_fronts')))
 REGISTRY_GLOBS = ['ex1[0-9]_*', 'ex2[0-9]_*',
-                  'ex05_1000gens_*']   # 1000-generation runs on C1 _6 (n = 100), extend the reference front there
+                  'ex05_1000gens_*',   # 1000-generation runs on C1 _6 (n = 100), extend the reference front there
+                  'ex30_*', 'ex32_*',  # added 2026-12-01: Bossek & Grimme operators, 1000-generation runs on all instances
+                  'ex36_*',            # added 2026-12-09: HYB-XCX 1000-generation runs (Fig. 9.5)
+                  'ex39_*', 'ex40_*', 'ex41_*', 'ex42_*']  # added 2026-12-09: repetitions 11-20 of ex17, ex30, ex32, ex36
 MARGIN = 0.05
+# REF_MODE selects the reference point (2026-12-09):
+#   'max': largest c1 and c2 over ALL logged solutions (incl. generation 0) x (1 + MARGIN)  [draft of 5.12.]
+#   'ast': nadir of A* + (nadir - ideal of A*) / H with H = mu - 1 = 99, i.e. r = 1 + 1/H in the
+#          normalised space of A* (Ishibuchi et al. 2018, Evol. Comput. 26(3)); used from 9.12. on
+REF_MODE = os.environ.get('REF_MODE', 'max')
+H = 99
 
 
 def registries():
@@ -93,9 +103,13 @@ def build(n_jobs = -1):
                     .apply(lambda s: ';'.join(sorted(set(s)))).reset_index()
         src['instance'] = inst
         front_rows.append(src)
-        ref = tuple(maxima[inst] * (1 + MARGIN))
+        if REF_MODE == 'ast':
+            ideal, nadir = nd.min(axis = 0), nd.max(axis = 0)
+            ref = tuple(nadir + (nadir - ideal) / H)
+        else:
+            ref = tuple(maxima[inst] * (1 + MARGIN))
         ref_rows.append({'instance': inst, 'ref_c1': ref[0], 'ref_c2': ref[1],
-                         'hv_ref': hypervolume_2d(nd, ref), 'front_size': len(nd)})
+                         'hv_ref': hypervolume_2d(nd, ref), 'front_size': len(nd), 'ref_mode': REF_MODE})
     pd.concat(front_rows)[['instance', 'c1', 'c2', 'registry']] \
       .to_csv(os.path.join(OUT_DIR, 'reference_fronts.csv'), index = False)
     pd.DataFrame(ref_rows).to_csv(os.path.join(OUT_DIR, 'reference_points.csv'), index = False)
@@ -130,7 +144,18 @@ def summary():
 if __name__ == '__main__':
     ap = argparse.ArgumentParser()
     ap.add_argument('--summary', action = 'store_true')
+    ap.add_argument('--registries', nargs = '+', default = None,
+                    help = 'registry globs instead of the thesis set (e.g. ex31_*)')
+    ap.add_argument('--out', default = None, help = 'output folder instead of results/reference_fronts')
+    ap.add_argument('--ref-mode', choices = ['max', 'ast'], default = None,
+                    help = "reference point: 'max' (all solutions x 1.05) or 'ast' (nadir of A* + (nadir - ideal)/99)")
     args = ap.parse_args()
+    if args.ref_mode:
+        REF_MODE = args.ref_mode
+    if args.registries:
+        REGISTRY_GLOBS[:] = args.registries
+    if args.out:
+        OUT_DIR = os.path.join(ROOT, args.out)
     if not args.summary:
         build()
     summary()

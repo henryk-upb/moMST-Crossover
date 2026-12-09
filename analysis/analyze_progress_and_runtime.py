@@ -31,6 +31,7 @@ Usage:
 
 import argparse
 import os
+import re
 import shutil
 
 import numpy as np
@@ -39,7 +40,7 @@ import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
-from matplotlib.ticker import MaxNLocator
+from matplotlib.ticker import MaxNLocator, MultipleLocator
 
 from analyze_hypervolume import (read_params, collect_trajectories,
                                  hypervolume_2d, infer_instance_class, archive_generic_run)
@@ -49,13 +50,9 @@ from make_thesis_figures_operators import (new_grid, finish, styles, display_nam
                                           MUTED, FONT)
 
 
-def load(registry, algo_col, only = None):
-    """only: configurations to keep (default: all); relative HV and ranks are computed among these."""
-    rows = read_params(os.path.join(registry, 'design.csv'))
-    if only:
-        rows = [r for r in rows if r[algo_col] in only]
+def hv_records(rows, registry, algo_col, reference, rename = None):
+    """HV of every logged population of these design rows; rename maps configuration names (extra registry)."""
     records = []
-    reference = load_reference()
     for instance in sorted({r['instance'] for r in rows}):
         traj = collect_trajectories(rows, registry, instance, [algo_col])
         ref, hv_ref = reference_for(reference, instance)
@@ -64,9 +61,31 @@ def load(registry, algo_col, only = None):
             for repl, gens in repls:
                 for gen, pts in gens.items():
                     records.append(dict(**{'class': cls}, instance = instance, repl = int(repl),
-                                        algorithm = algo, gen = gen, hv = hypervolume_2d(pts, ref),
-                                        hv_ref = hv_ref))
+                                        algorithm = (rename or {}).get(algo, algo), gen = gen,
+                                        hv = hypervolume_2d(pts, ref), hv_ref = hv_ref))
         print(f'{cls} {os.path.basename(instance)}', flush = True)
+    return records
+
+
+def load(registry, algo_col, only = None, extra = None, extra_algo_col = 'config', rename = None, extra_new = False):
+    """only: configurations to keep (default: all); relative HV and ranks are computed among these.
+    extra: second registry with further repetitions of the same configurations (e.g. ex26, repl 11 to 20);
+    its HV values are added (rename maps its names to those of the main registry), its CPU times are not,
+    since it ran under other conditions.
+    extra_new: also take configurations of the extra registry that the main registry does not have
+    (e.g. ex36: HYB-XCX over 1000 generations next to ex32); HV figures only, no CPU times."""
+    rows = read_params(os.path.join(registry, 'design.csv'))
+    if only:
+        rows = [r for r in rows if r[algo_col] in only]
+    reference = load_reference()
+    records = hv_records(rows, registry, algo_col, reference)
+    if extra:
+        keep = {r[algo_col] for r in rows}
+        instances = {r['instance'] for r in rows}
+        extra_rows = [r for r in read_params(os.path.join(extra, 'design.csv'))
+                      if (extra_new or (rename or {}).get(r[extra_algo_col], r[extra_algo_col]) in keep)
+                      and r['instance'] in instances]
+        records += hv_records(extra_rows, extra, extra_algo_col, reference, rename)
     df = pd.DataFrame(records)
     df['rel_hv'] = relative_hv(df['hv'], df['hv_ref'])
     df['rank'] = df.groupby(['instance', 'repl', 'gen'])['hv'].rank(ascending = False, method = 'average')
@@ -81,8 +100,9 @@ def load(registry, algo_col, only = None):
     return df, pd.DataFrame(times)
 
 
-def line_panels(df, value, ylabel, out_base, band = True, start_gen = 0, invert = False, wide = False):
-    """wide = True: all classes in one row at the full text width instead of the 2x2 grid."""
+def line_panels(df, value, ylabel, out_base, band = True, start_gen = 0, invert = False, wide = False, ylim = None):
+    """wide = True: all classes in one row at the full text width instead of the 2x2 grid.
+    ylim = (lo, hi): the same y-axis in every class (e.g. 70 to 100 % for the pure CX figure in Ch. 5)."""
     classes = sorted(df['class'].unique())
     fig, axes = (new_grid(classes, rows = 1, cols = len(classes), figsize = (7.1, 2.3)) if wide
                  else new_grid(classes))
@@ -106,6 +126,12 @@ def line_panels(df, value, ylabel, out_base, band = True, start_gen = 0, invert 
         if value != 'rank' and hi - lo < 1e-9:
             # flat lines (e.g. every run at 100 % in C4): narrow axis just below the value
             ax.set_ylim(lo - 0.1, hi + 0.01)
+        elif value == 'rel_hv' and hi > 99.99:
+            # lines just below 100 % (e.g. C2): extend the axis to 100 % so the best known front is visible
+            ax.set_ylim(top = 100)
+        if ylim is not None:
+            ax.set_ylim(*ylim)
+            ax.yaxis.set_major_locator(MultipleLocator(10))
         if value == 'rank':
             n = len(order)
             ax.set_yticks(range(1, n + 1))
@@ -142,9 +168,21 @@ def final_ecdf(df, out_base):
     finish(fig, axes, [handles[a] for a in order], order, out_base)
 
 
-def final_boxplot(df, out_base, value = 'rel_hv', ylabel = 'Final relative HV (%)', chosen = None):
+def nice_ticks_to_100(lo, max_ticks = 5):
+    '''Ticks 100, 100 - s, 100 - 2s, ... down to lo, with the smallest "nice" step s (1, 2 or 5 x 10^k)
+    that gives at most max_ticks ticks.'''
+    exp = 10 ** np.floor(np.log10((100 - lo) / max_ticks))
+    for step in (m * exp * f for f in (1, 10, 100) for m in (1, 2, 5)):
+        ticks = [100 - k * step for k in range(int((100 - lo) / step + 1e-9) + 1)]
+        if len(ticks) <= max_ticks:
+            return sorted(t for t in ticks if t >= lo - 1e-9)
+
+
+def final_boxplot(df, out_base, value = 'rel_hv', ylabel = 'Final relative HV (%)', chosen = None, ylims = None):
     """chosen: {class: instance} -- only these instances (one per class), e.g. for the absolute
-    HV, which cannot be pooled over the instances of a class (they differ by 10-20 % in scale)."""
+    HV, which cannot be pooled over the instances of a class (they differ by 10-20 % in scale).
+    ylims: {class: lower bound} -- axis from the lower bound up to 100 % with 100 as the top tick,
+    so that boxplots of different experiments (e.g. Fig. 9.3 and 9.5) share the scale per class."""
     from make_thesis_figures_operators import INK
     final = df[df['gen'] == df['gen'].max()]
     if chosen is not None:
@@ -172,8 +210,19 @@ def final_boxplot(df, out_base, value = 'rel_hv', ylabel = 'Final relative HV (%
             # instead of matplotlib's default +-5 % around it
             ax.set_ylim(values.min() - 0.1, values.max() + 0.01)
         if chosen is None:
-            ax.ticklabel_format(axis = 'y', style = 'plain')
+            # no offset label (e.g. "+9.999e1" when all values lie just below 100 % as in C2)
+            ax.ticklabel_format(axis = 'y', style = 'plain', useOffset = False)
         ax.yaxis.set_major_locator(MaxNLocator(4))
+        if ylims == 'auto' or (ylims and cls in ylims):
+            if ylims == 'auto':
+                # own scale per class, just below the smallest run, top at 100 %
+                vmin = values.min()
+                lo = 99.9 if 100 - vmin < 1e-9 else vmin - 0.05 * (100 - vmin)
+            else:
+                lo = ylims[cls]
+            ticks = nice_ticks_to_100(lo)
+            ax.set_yticks(ticks)
+            ax.set_ylim(lo, 100 + 0.03 * (100 - lo))
     for ax in axes[:, 0]:
         ax.set_ylabel(ylabel, labelpad = 1)
     handles = [Line2D([], [], color = style[a][0], linewidth = 1.8) for a in order]
@@ -198,7 +247,7 @@ def runtime_panels(times, out_base):
     ref = np.median(times[times['algorithm'] == 'USGS-PRE']['cpu']) if 'USGS-PRE' in order else None
     top = max(np.percentile(d, 75) + 1.5 * (np.percentile(d, 75) - np.percentile(d, 25)) for d in data)
     top = min(top, max(d.max() for d in data))
-    for x, d in enumerate(data, start = 1):
+    for x, d in enumerate(data if len(order) <= 6 else [], start = 1):   # many boxes: labels would overlap
         label = f'{np.median(d):.1f} s'
         if ref:
             label += f'\n×{np.median(d) / ref:.2f}'
@@ -206,6 +255,9 @@ def runtime_panels(times, out_base):
     ax.set_xticks(range(1, len(order) + 1))
     ax.set_xticklabels([a.replace('HYBRID-0.4', 'HYBRID\n0.4').replace('USGS-PRE', 'USGS-\nPRE') for a in order],
                        fontsize = FONT - 1.5, linespacing = 1.0)
+    if len(order) > 6:   # many configurations (e.g. ex30): rotated one-line names, otherwise they overlap
+        ax.set_xticklabels([display_name(a) for a in order], fontsize = FONT - 1.5)
+        plt.setp(ax.get_xticklabels(), rotation = 45, ha = 'right', rotation_mode = 'anchor')
     ax.set_ylim(0, top * 1.22)
     ax.set_ylabel('CPU time per run (s)', labelpad = 1)
     ax.grid(True, axis = 'y', color = GRID, linewidth = 0.5)
@@ -237,7 +289,8 @@ def runtime_wide(times, out_base, table_font = None, display_width_pt = None, te
         order = ['USGS-PRE'] + [a for a in order if a != 'USGS-PRE']
     plt.rcParams.update({'font.size': FONT, 'axes.labelsize': FONT, 'xtick.labelsize': FONT - 1,
                          'ytick.labelsize': FONT - 1, 'axes.linewidth': 0.6})
-    fig, ax = plt.subplots(figsize = (5.0, 3.1))
+    # wider for many configurations (e.g. 11 in ex30), so the table columns below keep their names
+    fig, ax = plt.subplots(figsize = (max(5.0, 0.62 * len(order)), 3.1))
     data = [times[times['algorithm'] == a]['cpu'].values for a in order]
     bp = ax.boxplot(data, widths = 0.5, patch_artist = True, showfliers = False)
     for i, a in enumerate(order):
@@ -260,7 +313,17 @@ def runtime_wide(times, out_base, table_font = None, display_width_pt = None, te
         ref = medians[order.index('USGS-PRE')]
         rows.append([f'{m / ref:.2f}×' for m in medians])
         labels.append('Factor (USGS-PRE = 1)')
-    table = ax.table(cellText = rows, colLabels = [display_name(a) for a in order], rowLabels = labels, cellLoc = 'center',
+    many = len(order) > 6
+
+    def header(a):
+        name = display_name(a)
+        visible = re.sub(r'\$[^$]*\$', '', name)
+        if many and len(visible) > 6 and '-' in visible:   # e.g. 'USGS-PRE' -> 'USGS-' / 'PRE'
+            i = name.rfind('-', 0, name.find('$') if '$' in name else len(name))
+            return name[:i + 1] + '\n' + name[i + 1:]
+        return name
+
+    table = ax.table(cellText = rows, colLabels = [header(a) for a in order], rowLabels = labels, cellLoc = 'center',
                      rowLoc = 'right', bbox = [0, -0.48, 1, 0.42])
     table.auto_set_font_size(False)
     font = matplotlib.font_manager.FontProperties(fname = table_font) if table_font else None
@@ -333,7 +396,9 @@ def quality_runtime(df, times, out_base):
     for ax in axes[:, 0]:
         ax.set_ylabel('Median final rel. HV (%)', labelpad = 1)
     # one shared x label: two per-panel labels of this length overlap at half text width
-    fig.text(0.55, 0.115, 'Median CPU time per run (s)', ha = 'center', fontsize = FONT)
+    # x label on the bottom panels (a fixed figure position collides with legends of more than one row)
+    for ax in axes[-1]:
+        ax.set_xlabel('Median CPU time (s)', labelpad = 1)
     finish(fig, axes, [handles[a] for a in order], order, out_base)
 
 
@@ -359,6 +424,20 @@ def main():
                         help = 'comma-separated configurations to include (default: all of the registry)')
     parser.add_argument('--seed', type = int, default = 1,
                         help = 'seed for choosing one instance per class for final-boxplot-abs (default: 1)')
+    parser.add_argument('--boxplot-ylim', nargs = '+', default = None,
+                        help = 'final-boxplot: per class lower bound of the y-axis, top is 100 %%, e.g. C1=98 C2=99.87 C3=92 C4=99.9, '
+                             'or auto (own lower bound per class just below the smallest run)')
+    parser.add_argument('--rel-hv-ylim', type = float, nargs = 2, default = None,
+                        help = 'same y-axis range for the rel-hv-progress panels of all classes, e.g. 70 100')
+    parser.add_argument('--extra-registry', default = None,
+                        help = 'add the repetitions of a second registry to the HV figures (e.g. ex26, repl 11 to 20); '
+                               'runtime figures keep only the main registry')
+    parser.add_argument('--extra-algo-col', default = 'config')
+    parser.add_argument('--extra-new', action = 'store_true',
+                        help = 'also add configurations of the extra registry that the main registry does not have '
+                               '(HV figures only; runtime figures keep only the main registry)')
+    parser.add_argument('--extra-rename', nargs = '+', default = [],
+                        help = 'names of the extra registry mapped to the main registry, e.g. HYB-XCX=HYBRID-0.4')
     parser.add_argument('--note', default = '')
     args = parser.parse_args()
 
@@ -367,14 +446,19 @@ def main():
     out_dir = args.out or os.path.join('figures', 'thesis', label)
     os.makedirs(out_dir, exist_ok = True)
 
-    df, times = load(args.registry_path, args.algo_col, args.only.split(',') if args.only else None)
+    df, times = load(args.registry_path, args.algo_col, args.only.split(',') if args.only else None,
+                     extra = args.extra_registry, extra_algo_col = args.extra_algo_col,
+                     rename = dict(x.split('=') for x in args.extra_rename), extra_new = args.extra_new)
     base = lambda name: os.path.join(out_dir, f'{prefix}-{name}')
-    line_panels(df, 'rel_hv', 'Relative HV (%)', base('rel-hv-progress'), start_gen = args.start_gen)
+    line_panels(df, 'rel_hv', 'Relative HV (%)', base('rel-hv-progress'), start_gen = args.start_gen,
+                ylim = tuple(args.rel_hv_ylim) if args.rel_hv_ylim else None)
     line_panels(df, 'rank', 'Mean rank', base('rank-progress'), band = False, start_gen = 10, invert = True)
     line_panels(df, 'rank', 'Mean rank', base('rank-progress-wide'), band = False, start_gen = 10, invert = True,
                 wide = True)
     final_ecdf(df, base('final-ecdf'))
-    final_boxplot(df, base('final-boxplot'))
+    final_boxplot(df, base('final-boxplot'),
+                  ylims = ('auto' if args.boxplot_ylim == ['auto'] else
+                           {c: float(v) for c, v in (x.split('=') for x in args.boxplot_ylim)}) if args.boxplot_ylim else None)
     chosen = choose_instances(read_params(os.path.join(args.registry_path, 'design.csv')), args.seed)
     final_boxplot(df, base('final-boxplot-abs'), value = 'hv', ylabel = 'Final HV', chosen = chosen)
     for cls, inst in sorted(chosen.items()):

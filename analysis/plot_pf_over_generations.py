@@ -59,6 +59,7 @@ def plot(rows, registry, algo_col, chosen, gens, repl, only, out_base):
             ax.set_ylim(min(ys) - pad_y, max(ys) + pad_y)
             ax.xaxis.set_major_locator(MaxNLocator(3))
             ax.yaxis.set_major_locator(MaxNLocator(4))
+            ax.ticklabel_format(axis = 'y', style = 'plain', useOffset = False)  # full numbers on the y-axis, no x10^3
             ax.xaxis.get_offset_text().set_fontsize(FONT - 2)
             ax.text(0.97, 0.95, f'Gen. {g}', transform = ax.transAxes, ha = 'right', va = 'top',
                     fontsize = FONT - 1, color = MUTED)

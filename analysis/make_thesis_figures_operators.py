@@ -45,19 +45,31 @@ DISPLAY_NAMES = {'UNION': 'UCX', 'INTER': 'ICX', 'XOR': 'XCX',
                  'HYB-UCX-S': 'HY-UCX-S$_{0.4}$', 'HYB-ICX-S': 'HY-ICX-S$_{0.4}$', 'HYB-XCX-S': 'HY-XCX-S$_{0.4}$',
                  'HYB-XCX-DECAY': 'HY-XCX$_{\\mathrm{dec}}$', 'HYB-UCX-S-DECAY': 'HY-UCX-S$_{\\mathrm{dec}}$',
                  'HYB-XCX-S-DECAY': 'HY-XCX-S$_{\\mathrm{dec}}$',
+                 # ex38: p_c schedule taken from the ex24 sweep (best p_c per 10 generations and class)
+                 'HYB-UCX-S-ORACLE': 'HY-UCX-S$_{\\mathrm{oracle}}$',
                  # adaptive p_c (ex25): survivor counts (NSGA-IIa) / survivors per produced offspring
                  'HYB-XCX-ADAPT': 'HY-XCX$_{\\mathrm{ad}}$', 'HYB-UCX-S-ADAPT': 'HY-UCX-S$_{\\mathrm{ad}}$',
                  'HYB-XCX-S-ADAPT': 'HY-XCX-S$_{\\mathrm{ad}}$',
                  'HYB-XCX-ADAPT-R': 'HY-XCX$_{\\mathrm{ad,r}}$', 'HYB-UCX-S-ADAPT-R': 'HY-UCX-S$_{\\mathrm{ad,r}}$',
                  'HYB-XCX-S-ADAPT-R': 'HY-XCX-S$_{\\mathrm{ad,r}}$',
                  # ex27: XCX with the symmetric difference inserted first
-                 'XOR-R': 'XCX-R', 'HYB-XOR-R': 'HY-XCX-R$_{0.4}$'}
+                 'XOR-R': 'XCX-R', 'HYB-XOR-R': 'HY-XCX-R$_{0.4}$',
+                 # ex28: sampled CX with sigma = 100 instead of n/2 = 50
+                 'UNION-S100': 'UCX-S$^{100}$', 'INTER-S100': 'ICX-S$^{100}$', 'XOR-S100': 'XCX-S$^{100}$',
+                 'HYB-UCX-S100': 'HY-UCX-S$^{100}_{0.4}$', 'HYB-XCX-S100': 'HY-XCX-S$^{100}_{0.4}$',
+                 # ex29: sampled CX with sigma drawn from {1, ..., 100} per call
+                 'UNION-SR': 'UCX-S$^{r}$', 'INTER-SR': 'ICX-S$^{r}$', 'XOR-SR': 'XCX-S$^{r}$',
+                 'HYB-UCX-SR': 'HY-UCX-S$^{r}_{0.4}$', 'HYB-XCX-SR': 'HY-XCX-S$^{r}_{0.4}$'}
 
 
 def display_name(name):
     return DISPLAY_NAMES.get(name, name)
 PALETTE = ['#2a78d6', '#eb6834', '#1baf7a', '#4a3aa7', '#eda100']  # 5th slot (yellow) validated with the dataviz palette checker
 MARKERS = ['o', 's', '^', 'D', 'v', 'X']
+# only used when more than six groups are shown at once (e.g. ex30 with 11 operators), so that no
+# colour or marker repeats; figures with up to six groups keep their colours
+EXTRA_PALETTE = ['#c2185b', '#6d4c41', '#00838f', '#9e9d24', '#0b0b0b', '#7cb342']
+EXTRA_MARKERS = ['P', '<', '>', 'h', '*', 'p']
 EXTRA_COLOR = '#8c8b87'   # neutral grey for a sixth group, e.g. an exact operator shown as reference next to its sampled variant
 INK, MUTED, GRID = '#0b0b0b', '#52514e', '#e4e3df'
 
@@ -121,8 +133,11 @@ def styles(operators):
     free = [i for i in range(len(PALETTE)) if i not in used] + list(range(len(PALETTE), len(PALETTE) + len(other)))
     slot.update({op: free[j] for j, op in enumerate(other)})
     order = sorted(known + exact, key = lambda o: slot[o]) + other
-    color = lambda i: PALETTE[i] if i < len(PALETTE) else EXTRA_COLOR if i == len(PALETTE) else PALETTE[i % len(PALETTE)]
-    return order, {op: (color(slot[op]), MARKERS[slot[op] % len(MARKERS)]) for op in order}
+    n_extra = len(EXTRA_PALETTE)
+    color = lambda i: (PALETTE[i] if i < len(PALETTE) else EXTRA_COLOR if i == len(PALETTE)
+                       else EXTRA_PALETTE[(i - len(PALETTE) - 1) % n_extra])
+    marker = lambda i: MARKERS[i] if i < len(MARKERS) else EXTRA_MARKERS[(i - len(MARKERS)) % len(EXTRA_MARKERS)]
+    return order, {op: (color(slot[op]), marker(slot[op])) for op in order}
 
 
 def new_grid(classes, rows = 2, cols = 2, figsize = FIGSIZE):
@@ -155,8 +170,18 @@ def finish(fig, axes, handles, labels, out_base, ncol = None):
         # visible length of the names (without mathtext markup such as "$_{0.4}$")
         text_len = sum(len(re.sub(r'[$_{}]|\\mathrm', '', display_name(l))) for l in labels)
         ncol = len(labels) if len(labels) <= 4 and text_len <= 35 else math.ceil(len(labels) / 2)
-    fig.legend(handles, [display_name(l) for l in labels], loc = 'lower center', ncol = ncol, frameon = False,
-               handletextpad = 0.3, columnspacing = 1.0, borderaxespad = 0.1, markerscale = 1.8)
+    # many entries (e.g. 11 operators): reduce the columns until the legend fits the figure width,
+    # so no entry is cut off at the left or right edge
+    renderer = fig.canvas.get_renderer()
+    fig_width = fig.get_size_inches()[0] * fig.dpi
+    while True:
+        legend = fig.legend(handles, [display_name(l) for l in labels], loc = 'lower center', ncol = ncol,
+                            frameon = False, handletextpad = 0.3, columnspacing = 1.0, borderaxespad = 0.1,
+                            markerscale = 1.8)
+        if ncol == 1 or legend.get_window_extent(renderer).width <= 0.98 * fig_width:
+            break
+        legend.remove()
+        ncol -= 1
     rows = math.ceil(len(labels) / ncol)
     legend_height = 0.2 * rows / fig.get_size_inches()[1]   # ~0.2 inch per legend row
     fig.tight_layout(rect = (0, legend_height, 1, 1), h_pad = 0.8, w_pad = 0.6)
@@ -179,6 +204,7 @@ def plot_pf_approximation(rows, registry, algo_cols, chosen, out_base):
             handles[op] = ax.scatter(xs, ys, s = 5, color = color, marker = marker, linewidths = 0, label = op)
         ax.xaxis.set_major_locator(MaxNLocator(4))
         ax.yaxis.set_major_locator(MaxNLocator(4))
+        ax.ticklabel_format(axis = 'y', style = 'plain', useOffset = False)  # full numbers on the y-axis, no x10^3
     for ax in axes[-1]:
         ax.set_xlabel('$c_1$', labelpad = 1)
     for ax in axes[:, 0]:

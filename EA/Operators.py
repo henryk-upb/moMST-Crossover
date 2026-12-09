@@ -1660,6 +1660,75 @@ class XORCrossover(Recombinator):
         return self.child
 
 
+class XORCrossoverSampledSampleFirst(XORCrossoverSampled):
+    """
+    XOR-S with the sampled edges injected before the fallback (XOR-SF), test variant of
+    XORCrossoverSampled.
+
+    XORCrossoverSampled adds the intersection I = E(T1) n E(T2) to the candidates whenever the
+    symmetric difference R alone does not connect all nodes, and only then appends the sampled
+    edges S. Here, the connectivity test is done on R u S instead: I is only added if R and the
+    sampled edges together still cannot connect all nodes. Uses exactly the same random numbers
+    as XORCrossoverSampled (the connectivity test draws none), so both operators only differ in
+    the calls where R alone is disconnected but R u S is connected.
+
+    Counts self.n_calls, self.n_fallback_r (calls in which (V, R) is not connected, i.e. the
+    fallback of XOR-S) and self.n_fallback (calls in which (V, R u S) is not connected, i.e. the
+    fallback of this variant).
+    """
+
+    def __init__(self, *args, **kwargs) -> None:
+        super().__init__(*args, **kwargs)
+        self.n_calls = 0
+        self.n_fallback_r = 0
+        self.n_fallback = 0
+
+    def create(self, tree1: Graph, tree2: Graph) -> Graph:
+        assert tree1.is_spanning_tree()
+        assert tree2.is_spanning_tree()
+
+        q = tree1.get_q()
+        self.child = tree1.copy(copy_edges = False)
+
+        intersection_edges = []
+        sym_diff_edges = [e for e in tree1.get_edges() if not tree2.has_edge(e.v, e.w)]
+        for e in tree2.get_edges():
+            if tree1.has_edge(e.v, e.w):
+                intersection_edges.append(e)
+            else:
+                sym_diff_edges.append(e)
+
+        # sampled edges first (same position in the random number stream as in XOR-S)
+        sampled_edges = self.edge_sampler.sample(self.sigma)
+
+        test_graph = tree1.copy(copy_edges = False)
+        for e in sym_diff_edges:
+            test_graph.add_edge(e.copy(), check_exists = False)
+        self.n_calls += 1
+        if not CC(test_graph).is_connected():
+            self.n_fallback_r += 1
+        # fallback only if R u S is still not connected
+        for e in sampled_edges:
+            if not test_graph.has_edge(e.v, e.w):
+                test_graph.add_edge(e.copy(), check_exists = False)
+        if not CC(test_graph).is_connected():
+            self.n_fallback += 1
+            sym_diff_edges = sym_diff_edges + intersection_edges
+
+        candidate_edges = sym_diff_edges + sampled_edges
+        lambdas = self.weight_sampler.sample(q)[0]
+        relevant_edges = self.edge_orderer.order(candidate_edges, lambdas)
+
+        self.child = KruskalRelink(
+            self.graph,
+            relevant_edges,
+            self.child
+        ).solve().get_solution()
+
+        assert self.child.is_spanning_tree()
+        return self.child
+
+
 class XORCrossoverInheritFirst(Recombinator):
     """
     XOR Crossover with symmetric difference first (XOR-R), test variant of XORCrossover.

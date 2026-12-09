@@ -152,9 +152,13 @@ def latex_table(df, tests, algos, names, alpha, digits, gen, caption, label, uni
     alpha_str = f'{alpha:g}'
     reps = df.groupby(['instance', 'algorithm']).size()
     rep_str = str(reps.iloc[0]) if reps.nunique() == 1 else f'{reps.min()} to {reps.max()}'
+    # number of nodes from the instance names (CLASSk_<n>_<m>_...), e.g. 100 or 50
+    sizes = sorted({int(m.group(1)) for m in (re.search(r'CLASS\d_(\d+)_', os.path.basename(str(i)))
+                                                 for i in df['instance']) if m})
+    n_str = ', '.join(map(str, sizes)) if sizes else '100'
     default_caption = (f'Results of one-sided Wilcoxon-Mann-Whitney tests with Bonferroni-Holm adjustment after '
                        f'{gen} generations. The significance level is $\\alpha = {alpha_str}$. For all instances '
-                       f'($n = 100$), we show mean and standard deviation (\\textbf{{sd}}) of the {unit} over '
+                       f'($n = {n_str}$), we show mean and standard deviation (\\textbf{{sd}}) of the {unit} over '
                        f'{rep_str} repetitions. Highest mean values are displayed in \\textbf{{bold-face}}. An entry '
                        f'$X^{{+}}$ in the column of an operator means that this operator reaches a significantly '
                        f'higher {unit} than operator $X$.')

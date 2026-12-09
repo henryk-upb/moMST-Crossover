@@ -40,7 +40,7 @@ from matplotlib.lines import Line2D
 from matplotlib.ticker import MaxNLocator, MultipleLocator, ScalarFormatter
 
 from analyze_hypervolume import read_params, infer_instance_class, archive_generic_run
-from make_thesis_figures_operators import new_grid, finish, styles, MUTED, FONT
+from make_thesis_figures_operators import new_grid, finish, styles, display_name, MUTED, FONT
 
 SNAPSHOTS = [0, 10, 20, 50, 100]
 
@@ -99,7 +99,7 @@ def plot_edge_diversity(agg, n_minus_1, max_gen, out_base):
             line = shown[shown['algorithm'] == op].sort_values('gen')
             ax.fill_between(line['gen'], line['q25'], line['q75'], color = color, alpha = 0.15, linewidth = 0)
             handles[op], = ax.plot(line['gen'], line['mean'], color = color, marker = marker,
-                                   markersize = 2, linewidth = 0.9, label = op)
+                                   markersize = 2, linewidth = 0.9, label = display_name(op))
         ax.axhline(n_minus_1, color = MUTED, linestyle = ':', linewidth = 0.8)
 
         # mean edge count at the end of the full run, one line per operator
@@ -108,7 +108,7 @@ def plot_edge_diversity(agg, n_minus_1, max_gen, out_base):
                 ha = 'right', va = 'top', fontsize = FONT - 2, color = MUTED, linespacing = 1.1, bbox = box)
         for i, op in enumerate(order):
             final = sub[(sub['algorithm'] == op) & (sub['gen'] == last_gen)]['mean'].iloc[0]
-            ax.text(0.97, 0.78 - 0.09 * i, f'{op}: {final:.0f}', transform = ax.transAxes,
+            ax.text(0.97, 0.78 - 0.09 * i, f'{display_name(op)}: {final:.0f}', transform = ax.transAxes,
                     ha = 'right', va = 'top', fontsize = FONT - 2, color = style[op][0], bbox = box)
 
         # linear axis with evenly spaced, fully written-out ticks (no 1e3 offset)
@@ -121,7 +121,7 @@ def plot_edge_diversity(agg, n_minus_1, max_gen, out_base):
         ax.set_xlabel('Generation', labelpad = 1)
     for ax in axes[:, 0]:
         ax.set_ylabel('Distinct edges', labelpad = 1)
-    finish(fig, axes, [handles[op] for op in order], order, out_base)
+    finish(fig, axes, [handles[op] for op in order], [display_name(op) for op in order], out_base)
 
 
 def plot_carrier_survival(pooled, min_carriers, max_gen, out_base):
@@ -145,7 +145,7 @@ def plot_carrier_survival(pooled, min_carriers, max_gen, out_base):
         ax.set_ylabel('Survival rate (%)', labelpad = 1)
     # two legend rows: operators (colour), then carriers / others (line style)
     kw = dict(loc = 'lower center', frameon = False, handlelength = 1.8, columnspacing = 1.0, borderaxespad = 0.1)
-    fig.legend([Line2D([], [], color = style[op][0], linewidth = 1.2) for op in order], order,
+    fig.legend([Line2D([], [], color = style[op][0], linewidth = 1.2) for op in order], [display_name(op) for op in order],
                ncol = len(order), bbox_to_anchor = (0.5, 0.045), **kw)
     fig.legend([Line2D([], [], color = MUTED, linewidth = 1), Line2D([], [], color = MUTED, linestyle = '--', linewidth = 0.9)],
                ['carriers', 'others'], ncol = 2, bbox_to_anchor = (0.5, 0.0), **kw)
