@@ -8,6 +8,9 @@ dependencies:
   - matplotlib
   - codecov
   - numpy
+  - pandas
+  - scipy
+  - joblib
   - pip
   - pip:
     - --editable . # install locally
@@ -22,3 +25,4 @@ dependencies:
     - flake8-use-fstring==1.4.0
     # JB packages
     - pyrandvec
+    - pymoo

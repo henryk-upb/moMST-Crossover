@@ -25,6 +25,12 @@ class EdgeOrdererExact(EdgeOrderer):
         This is done with an exact comparison-based sorting algorithm
         in time Theta(n log n).
 
+        This produces R_ord for all GK-based operators: each edge e gets the
+        scalarised cost s(e) = lambda_1 * c_1(e) + lambda_2 * c_2(e) (Edge.get_cost),
+        and the cheapest edge comes first. Python's sort is stable, so edges with
+        equal s(e) keep their order in 'edges' (in the crossover operators: edges of
+        T1 before edges of T2 before sampled edges).
+
         Args:
             edges (list[Edge]): a list of Edge objects.
             lambdas (list[float]): a list of weights that add up to one.

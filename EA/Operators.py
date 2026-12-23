@@ -1039,11 +1039,29 @@ class USGMutator(Mutator):
 
 class USGMutatorWithPresorting(Mutator):
     """
-    Unconnected sub-graph mutation operator adopting pre-sorted edge sets.
+    Unconnected sub-graph mutation operator adopting pre-sorted edge sets (USGS-PRE,
+    the mutation benchmark of the thesis, Algorithm "USGS-PRE" in Section 5.1).
 
     This operator takes a spanning tree, drops a couple of random edges, and
     reconnects the connected components using pre-sorted edge lists.
     This saves a factor of order O(log(m)) = O(log(n^2)) = O(log(n))
+
+    Edge selection in one call (see create):
+      1. s ~ U{1, ..., sigma} random tree edges are deleted, which leaves a forest H
+         with s + 1 components (sigma = ceil(ln(n)^2) = 22 for n = 100 in the runners).
+      2. One of the pre-sorted lists E_i is chosen uniformly at random. Each E_i holds
+         ALL m edges of G, sorted once (in __init__) by lambda_i,1 * c_1 + lambda_i,2 * c_2.
+      3. From E_i only the edges between two different components of H are kept; the
+         order of E_i is preserved, so no sorting is needed per call.
+      4. GK (KruskalRelink) reconnects H with the s cheapest of these edges that do not
+         close a cycle.
+    Since the candidates are drawn from the whole graph G, USGS-PRE can bring edges into
+    the population that no parent contains (in contrast to the pure crossover operators).
+
+    Weight vectors: the default EquidistantWeightSampler returns L + 1 vectors
+    (0, 1), (1/L, 1 - 1/L), ..., (1, 0), so edge_sets has L + 1 lists. create() only
+    draws from the first L of them (index 0, ..., L - 1), i.e. the list for (1, 0) is
+    never used. This matches the implementation of Bossek & Grimme (L = n).
 
     Spanning tree constraints: not supported.
     """
@@ -1088,6 +1106,8 @@ class USGMutatorWithPresorting(Mutator):
 
 
     def _pre_sort_edges(self, graph: Graph, L: int) -> list[Edge]:
+        # done once per run (before the timed NSGA-II run in the runners): one sorted copy
+        # of all edges of G per weight vector, cheapest edge under that vector first
         edges = graph.get_edges()
         weight_vectors = self.weight_sampler.sample(graph.get_q(), L)
         return [self.edge_orderer.order(edges, weight) for weight in weight_vectors]
@@ -1103,19 +1123,28 @@ class USGMutatorWithPresorting(Mutator):
         Returns:
             Graph: a spanning tree.
         """
-        # number of edges to delete
+        # number of edges to delete: s ~ U{1, ..., sigma} (randint includes both ends)
         n_edges = self.sigma if self.fixed else random.randint(1, self.sigma)
 
         self.set_stats({'no_dropped_edges': n_edges})
 
-        # create forest of remaining subtrees after removal of edges
+        # create forest of remaining subtrees after removal of edges: the tree edges are
+        # shuffled and the first n - 1 - s are kept, so s distinct random edges are dropped.
+        # The result H has s + 1 components, all other parent edges stay fixed
         initial_tree = Graph.get_subgraph_by_deleting_random_edges(tree, n_edges)
 
-        # sample pre-sorted edge set at random
+        # sample pre-sorted edge set at random: this choice plays the role of the weight
+        # vector lambda, it decides which trade-off the reconnection aims at
         i = random.randint(0, self.L - 1)
         sorted_edges = self.edge_sets[i]
+        # keep only edges {u, v} of G with u and v in different components of H; edges
+        # inside a component could never be added anyway (they would close a cycle).
+        # The list stays sorted, so the cheapest connecting edges come first
         sorted_relevant_edges = self.graph.get_relinking_edges(initial_tree, sorted_edges)
 
+        # GK: start from H and add the cheapest connecting edges until H is a spanning
+        # tree again (exactly s edges are added). A dropped parent edge can come back if
+        # it is the cheapest option under this weight vector
         return KruskalRelink(
             graph = self.graph,
             edges = sorted_relevant_edges,
@@ -1124,7 +1153,20 @@ class USGMutatorWithPresorting(Mutator):
 
 
 class UnionCrossover(Recombinator):
-    
+    """
+    Union Crossover (UCX in the thesis, Algorithm "UCX" in Chapter 4), insertion-first.
+
+    Edge selection in one call (see create):
+      H     = (V, {}), no edge is fixed
+      R     = E(T1) u E(T2), each edge once (between n - 1 and 2(n - 1) edges)
+      R_ord = R sorted by lambda_1 * c_1 + lambda_2 * c_2 with a random weight vector
+      child = GK(H, R_ord)
+    The child is the minimum spanning tree of the union graph (V, R) under the scalarised
+    costs. Shared edges are not preferred: like every other edge of R, a shared edge is
+    only kept if it is cheap enough under lambda. Every child edge comes from a parent.
+
+    Spanning tree constraints: not supported.
+    """
 
     def __init__(
         self,
@@ -1151,14 +1193,21 @@ class UnionCrossover(Recombinator):
         assert tree1.is_spanning_tree()
         assert tree2.is_spanning_tree()
 
+        # R = E(T1) u E(T2): copy T1 (adjacency dicts, so edge lookups take O(1)) and add
+        # every edge of T2; check_exists = True skips edges T1 already has, so each
+        # shared edge appears only once in R
         edgeList = tree1.copy()
         for e in tree2.get_edges():
             edgeList.add_edge(e.copy(), check_exists=True)
+        # random weight vector: lambda_1 ~ U(0, 1), lambda_2 = 1 - lambda_1 (q = 2 objectives)
         q = tree1.get_q()
         lambdas = self.weight_sampler.sample(q)[0]
 
+        # R_ord: candidates sorted by their scalarised cost, cheapest first
         relevant_edges = self.edge_orderer.order(edgeList.get_edges(), lambdas)
 
+        # GK from the empty graph (no initial_tree): take edges in R_ord order and skip
+        # every edge that would close a cycle, until all nodes are connected
         self.child = KruskalRelink(
             self.graph,
             relevant_edges,
@@ -1169,14 +1218,24 @@ class UnionCrossover(Recombinator):
 
 class UnionCrossoverSampled(Recombinator):
     """
-    Union Crossover (UX-S) recombination operator -- candidate pool extended
-    with additional randomly sampled edges.
+    Union Crossover (UX-S) recombination operator: candidate pool extended
+    with additional randomly sampled edges (UCX-S in the thesis, Chapter 8).
 
     Like UnionCrossover, the child is relinked from the empty graph (V, {}) over
     the union of both parents' edges, but the candidate pool additionally holds
     a linear (in the number of nodes) number of randomly sampled edges from the
     source graph, scalarised with a random weight vector. This is the UNION
     counterpart of IntersectionCrossoverSampled and XORCrossoverSampled.
+
+    Edge selection in one call (see create):
+      H     = (V, {})
+      R     = E(T1) u E(T2) plus S, with S = sigma edges drawn uniformly from all edges
+              of G WITH replacement (sigma = gamma = n // 2 = 50 in the runners)
+      child = GK(H, R sorted by lambda_1 * c_1 + lambda_2 * c_2)
+    A sampled edge only enters the child if it is cheaper under lambda than every path
+    the cheaper candidates already form between its end nodes; otherwise GK skips it
+    as a cycle edge. Sampled edges that duplicate a parent edge (or each other) are
+    skipped the same way, so they only make the list longer.
 
     Spanning tree constraints: not supported.
     """
@@ -1230,22 +1289,27 @@ class UnionCrossoverSampled(Recombinator):
 
         q = tree1.get_q()
 
-        # union of both parents' edges (each edge once)
+        # union of both parents' edges (each edge once): all edges of T1, plus the
+        # edges of T2 that T1 does not have (has_edge is an O(1) dict lookup)
         union_edges = list(tree1.get_edges())
         for e in tree2.get_edges():
             if not tree1.has_edge(e.v, e.w):
                 union_edges.append(e)
 
         # candidate pool for relinking: the union plus a linear number of
-        # additional randomly sampled edges
+        # additional randomly sampled edges (S, drawn with replacement, see
+        # EdgeSampler.sample). These are the only edges from outside the parents
         sampled_edges = self.edge_sampler.sample(self.sigma)
         candidate_edges = union_edges + sampled_edges
 
-        # sample random weight vector
+        # sample random weight vector: lambda_1 ~ U(0, 1), lambda_2 = 1 - lambda_1
         lambdas = self.weight_sampler.sample(q)[0]
 
+        # R_ord: parent edges and sampled edges compete in ONE list, ordered only by
+        # their scalarised cost (no preference for parent edges)
         relevant_edges = self.edge_orderer.order(candidate_edges, lambdas)
 
+        # GK from the empty graph: cheapest edges first, cycle edges skipped
         self.child = KruskalRelink(
             self.graph,
             relevant_edges,
@@ -1258,8 +1322,8 @@ class UnionCrossoverSampled(Recombinator):
 
 class IntersectionCrossoverSampled(Recombinator):
     """
-    Intersection Crossover (IX-S) recombination operator -- candidate pool
-    extended with additional randomly sampled edges.
+    Intersection Crossover (IX-S) recombination operator: candidate pool
+    extended with additional randomly sampled edges (ICX-S in the thesis, Chapter 8).
 
     Edges shared by both parent spanning trees (the intersection) are inherited
     directly into the child and stay fixed. The remaining edges needed to
@@ -1268,6 +1332,14 @@ class IntersectionCrossoverSampled(Recombinator):
     edges (i.e., R = (E(T1) u E(T2)) \\ I) plus a linear (in the number of
     nodes) number of additional randomly sampled edges from the source graph,
     scalarised with a random weight vector.
+
+    Edge selection in one call (see create):
+      H     = (V, I) with I = E(T1) n E(T2), fixed whatever their cost under lambda
+      R     = (E(T1) u E(T2)) \\ I plus S (sigma = gamma = n // 2 sampled edges)
+      child = GK(H, R sorted by lambda_1 * c_1 + lambda_2 * c_2)
+    GK only has to connect the components of H. A sampled edge whose end nodes lie in
+    the same component of H is skipped right away; only sampled edges that connect two
+    components (and are cheap under lambda) can enter the child.
 
     Spanning tree constraints: not supported.
     """
@@ -1336,15 +1408,18 @@ class IntersectionCrossoverSampled(Recombinator):
                 union_minus_intersection_edges.append(e)
 
         # candidate pool for relinking: R plus a linear number of additional
-        # randomly sampled edges
+        # randomly sampled edges (S, drawn with replacement)
         sampled_edges = self.edge_sampler.sample(self.sigma)
         candidate_edges = union_minus_intersection_edges + sampled_edges
 
-        # sample random weight vector
+        # sample random weight vector: lambda_1 ~ U(0, 1), lambda_2 = 1 - lambda_1
         lambdas = self.weight_sampler.sample(q)[0]
 
+        # R_ord: non-shared parent edges and sampled edges in one list, cheapest first
         relevant_edges = self.edge_orderer.order(candidate_edges, lambdas)
 
+        # GK starting from H = (V, I) (passed as initial_tree): the shared edges stay,
+        # GK only adds the cheapest edges that connect the components of H
         self.child = KruskalRelink(
             self.graph,
             relevant_edges,
@@ -1354,23 +1429,31 @@ class IntersectionCrossoverSampled(Recombinator):
         assert self.child.is_spanning_tree()
 
         return self.child
-    
+
 class IntersectionCrossover(Recombinator):
     """
-    Intersection Crossover (IX) recombination operator -- exact formalisation.
+    Intersection Crossover (IX) recombination operator: exact formalisation
+    (ICX in the thesis, Algorithm "ICX" in Chapter 4), deletion-first.
 
     Direct implementation of the Intersection-CX algorithm as formalised in
     the thesis. Edges shared by both parent spanning trees (the intersection
     I = E(T1) n E(T2)) are inherited directly into the child and stay fixed.
     The remaining edges needed to complete the spanning tree are chosen by
     Kruskal-relinking over exactly the candidate pool
-    R = (E(T1) u E(T2)) \\ I, scalarised with a random weight vector -- no
+    R = (E(T1) u E(T2)) \\ I, scalarised with a random weight vector; no
     edges from outside the two parents are ever considered.
 
-    For the variant actually used in the experiments, which additionally
-    injects a linear (in the number of nodes) number of randomly sampled
-    edges from the source graph into the candidate pool, see
-    IntersectionCrossoverSampled.
+    Edge selection in one call (see create):
+      H     = (V, I), fixed whatever their cost under lambda
+      R     = (E(T1) u E(T2)) \\ I
+      child = GK(H, R sorted by lambda_1 * c_1 + lambda_2 * c_2)
+    The more edges the parents share, the fewer edges GK chooses: if I has k edges,
+    H has n - k components and GK adds n - 1 - k edges. Identical parents give an
+    identical child.
+
+    This class is the ICX of the thesis experiments (runner name "INTER" in
+    crossover_runner_expyrimenter.setup_crossover). The sampled variant ICX-S
+    ("INTER-S") is IntersectionCrossoverSampled.
 
     Spanning tree constraints: not supported.
     """
@@ -1420,21 +1503,27 @@ class IntersectionCrossover(Recombinator):
 
         # R = (E(T1) u E(T2)) \ I: the union of both parents' edges minus
         # the intersection edges, which are already fixed into self.child
-        # above -- exactly the candidate pool from the formalisation, no
-        # edges from outside the two parents are added
+        # above; exactly the candidate pool from the formalisation, no
+        # edges from outside the two parents are added.
+        # First the edges of T1 that T2 does not have ...
         candidate_edges = [e for e in tree1.get_edges() if not tree2.has_edge(e.v, e.w)]
 
+        # ... then one pass over T2 splits its edges: shared edges (in T1 too) go into
+        # H = self.child, the others become candidates
         for e in tree2.get_edges():
             if tree1.has_edge(e.v, e.w):
                 self.child.add_edge(e.copy(), check_exists = False)
             else:
                 candidate_edges.append(e)
 
-        # sample random weight vector
+        # sample random weight vector: lambda_1 ~ U(0, 1), lambda_2 = 1 - lambda_1
         lambdas = self.weight_sampler.sample(q)[0]
 
+        # R_ord: the non-shared parent edges, cheapest under lambda first
         relevant_edges = self.edge_orderer.order(candidate_edges, lambdas)
 
+        # GK starting from H = (V, I) (passed as initial_tree): the shared edges stay,
+        # GK only adds the cheapest non-shared edges that connect the components of H
         self.child = KruskalRelink(
             self.graph,
             relevant_edges,
@@ -1448,8 +1537,8 @@ class IntersectionCrossover(Recombinator):
 
 class XORCrossoverSampled(Recombinator):
     """
-    XOR Crossover (XOR-S) recombination operator -- candidate pool extended
-    with additional randomly sampled edges.
+    XOR Crossover (XOR-S) recombination operator: candidate pool extended
+    with additional randomly sampled edges (XCX-S in the thesis, Chapter 8).
 
     Unlike IntersectionCrossoverSampled, the intersection of both parent spanning trees
     is not fixed upfront: relinking starts from the empty graph (V, {}), using a
@@ -1458,6 +1547,15 @@ class XORCrossoverSampled(Recombinator):
     edges from the source graph, scalarised with a random weight vector. Only if
     the symmetric difference alone would not be able to connect all nodes are
     the intersection edges added back into the candidate pool as a fallback.
+
+    Edge selection in one call (see create):
+      H     = (V, {})
+      R     = E(T1) xor E(T2); if (V, R) is not connected: R = R u I (= E(T1) u E(T2))
+      R     = R plus S (sigma = gamma = n // 2 sampled edges, drawn with replacement)
+      child = GK(H, R sorted by lambda_1 * c_1 + lambda_2 * c_2)
+    The connectivity check happens BEFORE S is added, so the sampled edges never decide
+    whether the fallback is used. With the fallback, XCX-S has the same candidates as
+    UCX-S.
 
     Spanning tree constraints: not supported.
     """
@@ -1529,8 +1627,10 @@ class XORCrossoverSampled(Recombinator):
                 sym_diff_edges.append(e)
 
         # if (V, sym_diff_edges) is not connected, the symmetric difference
-        # alone cannot span all nodes -- fall back to also offering the
-        # intersection edges as candidates
+        # alone cannot span all nodes; fall back to also offering the
+        # intersection edges as candidates. To check this, the symmetric
+        # difference is built as a graph on all n nodes and CC (connected
+        # components) tests whether it is one component
         sym_diff_graph = tree1.copy(copy_edges = False)
         for e in sym_diff_edges:
             sym_diff_graph.add_edge(e.copy(), check_exists = False)
@@ -1539,15 +1639,19 @@ class XORCrossoverSampled(Recombinator):
 
         # candidate pool for relinking: the (possibly extended) symmetric
         # difference of both parents plus a linear number of additional
-        # randomly sampled edges
+        # randomly sampled edges. S is drawn only now, after the fallback
+        # decision, so it has no influence on it
         sampled_edges = self.edge_sampler.sample(self.sigma)
         candidate_edges = sym_diff_edges + sampled_edges
 
-        # sample random weight vector
+        # sample random weight vector: lambda_1 ~ U(0, 1), lambda_2 = 1 - lambda_1
         lambdas = self.weight_sampler.sample(q)[0]
 
+        # R_ord: parent edges and sampled edges in one list, cheapest first
         relevant_edges = self.edge_orderer.order(candidate_edges, lambdas)
 
+        # GK from the empty graph (self.child has no edges here): cheapest edges
+        # first, cycle edges skipped
         self.child = KruskalRelink(
             self.graph,
             relevant_edges,
@@ -1561,7 +1665,8 @@ class XORCrossoverSampled(Recombinator):
 
 class XORCrossover(Recombinator):
     """
-    XOR Crossover (XOR) recombination operator -- exact formalisation.
+    XOR Crossover (XOR) recombination operator: exact formalisation
+    (XCX in the thesis, Algorithm "XCX" in Chapter 4), insertion-first.
 
     Direct implementation of the XOR-CX algorithm as formalised in the
     thesis. Relinking starts from the empty graph (V, {}), using exactly
@@ -1572,10 +1677,18 @@ class XORCrossover(Recombinator):
     candidate pool as a fallback. No edges from outside the two parents
     are ever considered.
 
-    For the variant actually used in the experiments, which additionally
-    injects a linear (in the number of nodes) number of randomly sampled
-    edges from the source graph into the candidate pool, see
-    XORCrossoverSampled.
+    Edge selection in one call (see create):
+      H     = (V, {})
+      R     = E(T1) xor E(T2); if (V, R) is not connected: R = R u I
+      child = GK(H, R sorted by lambda_1 * c_1 + lambda_2 * c_2)
+    Without the fallback, shared edges are excluded even if they are cheap. With the
+    fallback, R = E(T1) u E(T2), and with the same lambda the child is exactly the
+    UCX child. In ex27 the fallback was needed in 87 to 98 % of all calls, so XCX
+    mostly behaves like UCX.
+
+    This class is the XCX of the thesis experiments (runner name "XOR" in
+    crossover_runner_expyrimenter.setup_crossover; also the crossover of HY-XCX).
+    The sampled variant XCX-S ("XOR-S") is XORCrossoverSampled.
 
     Spanning tree constraints: not supported.
     """
@@ -1625,7 +1738,10 @@ class XORCrossover(Recombinator):
         self.child = tree1.copy(copy_edges = False)
 
         # symmetric difference of both parents' edges: edges present in
-        # exactly one of the two parent trees
+        # exactly one of the two parent trees. First the edges of T1 that T2 does
+        # not have; then one pass over T2 puts each of its edges either into I
+        # (shared) or into R (only in T2). Unlike ICX, I is only stored here, not
+        # fixed in the child
         intersection_edges = []
         candidate_edges = [e for e in tree1.get_edges() if not tree2.has_edge(e.v, e.w)]
 
@@ -1636,17 +1752,20 @@ class XORCrossover(Recombinator):
                 candidate_edges.append(e)
 
         # if (V, R) is not connected, the symmetric difference alone cannot
-        # span all nodes -- fall back to also offering the intersection
-        # edges as candidates
+        # span all nodes; fall back to also offering the intersection
+        # edges as candidates (then R = E(T1) u E(T2), the UCX candidates)
         sym_diff_graph = tree1.copy(copy_edges = False)
         for e in candidate_edges:
             sym_diff_graph.add_edge(e.copy(), check_exists = False)
         if not CC(sym_diff_graph).is_connected():
             candidate_edges = candidate_edges + intersection_edges
 
-        # sample random weight vector
+        # sample random weight vector: lambda_1 ~ U(0, 1), lambda_2 = 1 - lambda_1
         lambdas = self.weight_sampler.sample(q)[0]
 
+        # R_ord: candidates cheapest under lambda first; after the fallback, shared
+        # and non-shared edges compete in the same list. GK below starts from the
+        # empty graph (self.child has no edges here)
         relevant_edges = self.edge_orderer.order(candidate_edges, lambdas)
 
         self.child = KruskalRelink(

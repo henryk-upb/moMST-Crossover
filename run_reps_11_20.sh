@@ -24,4 +24,4 @@ for e in $EXPS; do
     python repetitions_11_20_runner_expyrimenter.py $e > results/approximations/$(reg $e).log 2>&1
     echo "   done $(date '+%a %H:%M'), $(ls results/approximations/$(reg $e)/experiments | wc -l) job folders"
 done
-echo "ALL DONE. Next: ./analysis_log/ex43_twenty_reps_ast/run_ex43.sh"
+echo "ALL DONE. Next: ./make_thesis_figures.sh"

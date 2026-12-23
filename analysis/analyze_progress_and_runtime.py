@@ -6,8 +6,8 @@ make_thesis_figures_operators.py (one panel per class).
 
 Per instance, the reference point and the reference front are shared by all thesis experiments
 (reference_fronts.py): every HV is divided by the HV of the non-dominated set of all solutions
-found by all configurations of ex10-ex25 over all generations and repetitions (relative HV,
-100 % = reference front). Ranks are computed among the configurations of each (instance, repl)
+found by all configurations of the registries in REGISTRY_GLOBS of reference_fronts.py over all
+generations and repetitions (relative HV, 100 % = reference front A*). Ranks are computed among the configurations of each (instance, repl)
 block at every logged generation (1 = highest HV).
 
 Figures:
@@ -40,6 +40,7 @@ import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
+from matplotlib.patches import Rectangle
 from matplotlib.ticker import MaxNLocator, MultipleLocator
 
 from analyze_hypervolume import (read_params, collect_trajectories,
@@ -51,15 +52,31 @@ from make_thesis_figures_operators import (new_grid, finish, styles, display_nam
 
 
 def hv_records(rows, registry, algo_col, reference, rename = None):
-    """HV of every logged population of these design rows; rename maps configuration names (extra registry)."""
+    """HV of every logged population of these design rows; rename maps configuration names (extra registry).
+
+    How the HV is obtained:
+      1. Each run writes trajectory.csv with the (c1, c2) values of its whole population at every
+         logged generation (every 10 generations from generation 0; read_trajectory drops the
+         duplicated copy of the final population that the log labels one step later).
+      2. Per instance, the reference point ref and HV(A*) = hv_ref are read from
+         results/reference_fronts/reference_points.csv, which reference_fronts.py builds once. All
+         configurations, repetitions and generations of an instance use the same ref, so their HV
+         values are directly comparable.
+      3. hypervolume_2d (pymoo) computes the area dominated by the population and bounded by ref.
+         The whole population is passed: dominated points add no area, and points beyond ref add
+         nothing either, so this equals the HV of the nondominated front of the population.
+    Returns one record per (instance, configuration, repetition, generation) with hv and hv_ref."""
     records = []
     for instance in sorted({r['instance'] for r in rows}):
+        # algorithm -> [(repl, {gen: [(c1, c2), ...]}), ...] for all runs on this instance
         traj = collect_trajectories(rows, registry, instance, [algo_col])
+        # shared reference point of the instance and the HV of its best known front A*
         ref, hv_ref = reference_for(reference, instance)
         cls = infer_instance_class(instance)
         for algo, repls in traj.items():
             for repl, gens in repls:
                 for gen, pts in gens.items():
+                    # pts: objective vectors of the population at this generation
                     records.append(dict(**{'class': cls}, instance = instance, repl = int(repl),
                                         algorithm = (rename or {}).get(algo, algo), gen = gen,
                                         hv = hypervolume_2d(pts, ref), hv_ref = hv_ref))
@@ -87,8 +104,15 @@ def load(registry, algo_col, only = None, extra = None, extra_algo_col = 'config
                       and r['instance'] in instances]
         records += hv_records(extra_rows, extra, extra_algo_col, reference, rename)
     df = pd.DataFrame(records)
+    # relative HV in percent: 100 * HV(population) / HV(A*); 100 % means the best known front is reached
     df['rel_hv'] = relative_hv(df['hv'], df['hv_ref'])
+    # rank among the configurations that share instance, repetition and generation (same seed index);
+    # 1 = highest HV, ties get the average rank. The rank-progress figure averages these ranks per class
     df['rank'] = df.groupby(['instance', 'repl', 'gen'])['hv'].rank(ascending = False, method = 'average')
+
+    # runtime of every run of the main registry: wall clock time (runtime.csv) and CPU time
+    # (cpu_time.csv, NaN for older runs without it); the extra registry is left out, since it ran
+    # under other conditions
 
     times = []
     for r in rows:
@@ -119,7 +143,12 @@ def line_panels(df, value, ylabel, out_base, band = True, start_gen = 0, invert 
                 ax.fill_between(line['gen'], line['q25'], line['q75'], color = color, alpha = 0.15, linewidth = 0)
             # long runs (e.g. 1000 generations, logged every 10): about ten markers per line
             handles[algo], = ax.plot(line['gen'], line['mean'], color = color, marker = marker, markersize = 2,
-                                     linewidth = 0.9, label = algo, markevery = max(1, len(line) // 10))
+                                     linewidth = 0.9, label = algo, markevery = max(1, len(line) // 10),
+                                     clip_on = value != 'rel_hv')
+            if value == 'rel_hv' and ylim is not None:
+                # fixed lower bound: cut lines below the axis, but keep the markers at 100 % whole
+                handles[algo].set_clip_on(True)
+                handles[algo].set_clip_path(Rectangle((0, 0), 1, 1.1, transform = ax.transAxes))
         ax.ticklabel_format(axis = 'y', style = 'plain', useOffset = False)
         ax.yaxis.set_major_locator(MaxNLocator(4))
         lo, hi = sub['mean'].min(), sub['mean'].max()
@@ -132,6 +161,13 @@ def line_panels(df, value, ylabel, out_base, band = True, start_gen = 0, invert 
         if ylim is not None:
             ax.set_ylim(*ylim)
             ax.yaxis.set_major_locator(MultipleLocator(10))
+        elif value == 'rel_hv':
+            # 100 % (= HV of A*) is the upper end of every panel and its top tick
+            ymin = ax.get_ylim()[0]
+            ticks = MaxNLocator(4, steps = [1, 2, 2.5, 5, 10]).tick_values(ymin, 100)
+            step = ticks[1] - ticks[0]
+            ax.set_yticks([100 - k * step for k in range(int((100 - ymin) // step) + 1)])
+            ax.set_ylim(ymin, 100)
         if value == 'rank':
             n = len(order)
             ax.set_yticks(range(1, n + 1))
@@ -213,7 +249,19 @@ def final_boxplot(df, out_base, value = 'rel_hv', ylabel = 'Final relative HV (%
             # no offset label (e.g. "+9.999e1" when all values lie just below 100 % as in C2)
             ax.ticklabel_format(axis = 'y', style = 'plain', useOffset = False)
         ax.yaxis.set_major_locator(MaxNLocator(4))
-        if ylims == 'auto' or (ylims and cls in ylims):
+        if ylims == 'tight':
+            # zoomed in per class: the axis spans the whiskers (not the outliers), not up to 100 %
+            ends = np.concatenate([w.get_ydata() for w in bp['whiskers']])
+            lo, hi = ends.min(), ends.max()
+            if hi - lo > 1e-9:
+                pad = 0.08 * (hi - lo)
+                if hi > 100 - 1e-9:
+                    # whiskers reach 100 % (e.g. C4): ticks down from 100, so 100 is labeled
+                    ax.set_yticks(nice_ticks_to_100(lo - pad))
+                    ax.set_ylim(lo - pad, 100 + 0.03 * (100 - lo + pad))
+                else:
+                    ax.set_ylim(lo - pad, min(hi + pad, 100 + 0.03 * (hi - lo)))
+        elif ylims == 'auto' or (ylims and cls in ylims):
             if ylims == 'auto':
                 # own scale per class, just below the smallest run, top at 100 %
                 vmin = values.min()
@@ -457,7 +505,7 @@ def main():
                 wide = True)
     final_ecdf(df, base('final-ecdf'))
     final_boxplot(df, base('final-boxplot'),
-                  ylims = ('auto' if args.boxplot_ylim == ['auto'] else
+                  ylims = (args.boxplot_ylim[0] if args.boxplot_ylim in (['auto'], ['tight']) else
                            {c: float(v) for c, v in (x.split('=') for x in args.boxplot_ylim)}) if args.boxplot_ylim else None)
     chosen = choose_instances(read_params(os.path.join(args.registry_path, 'design.csv')), args.seed)
     final_boxplot(df, base('final-boxplot-abs'), value = 'hv', ylabel = 'Final HV', chosen = chosen)

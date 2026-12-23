@@ -100,6 +100,12 @@ class EdgeSampler(object):
         """
         Sample k > 1 edges with replacement.
 
+        Used for the sampled edges S of UCX-S, ICX-S and XCX-S (k = gamma = n // 2).
+        With replacement means that the same edge can be drawn twice, and a drawn edge
+        can also be an edge of a parent; GK skips such duplicates as cycle edges.
+        With cum_weights, random.choices finds each edge by binary search, i.e.
+        O(log m) per edge and O(k log m) in total.
+
         Args:
             k (int): the number of edges.
         Returns:

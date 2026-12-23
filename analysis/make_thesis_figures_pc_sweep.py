@@ -59,9 +59,14 @@ def plot_grid(final, progress, out_base):
         for gen, ls in GEN_LINES.items():
             line = agg[(agg['class'] == cls) & (agg['gen'] == gen)].sort_values('p_crossover')
             ax.plot(line['p_crossover'], line['hv'], color = color, linestyle = ls, linewidth = 0.9,
-                    marker = marker if gen == 100 else None, markersize = 2)
+                    marker = marker if gen == 100 else None, markersize = 2, clip_on = False)
         set_pc_axis(ax)
-        ax.yaxis.set_major_locator(MaxNLocator(4))
+        # 100 % (= HV of A*) is the upper end of every panel and its top tick
+        ymin = ax.get_ylim()[0]
+        ticks = MaxNLocator(4, steps = [1, 2, 2.5, 5, 10]).tick_values(ymin, 100)
+        step = ticks[1] - ticks[0]
+        ax.set_yticks([100 - k * step for k in range(int((100 - ymin) // step) + 1)])
+        ax.set_ylim(ymin, 100)
     for ax in axes[-1]:
         ax.set_xlabel('$p_c$', labelpad = 1)
     for ax in axes[:, 0]:

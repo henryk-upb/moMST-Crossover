@@ -144,9 +144,10 @@ def fmt_num(x, digits):
     return f'{x:.{digits}f}'
 
 
-def latex_table(df, tests, algos, names, alpha, digits, gen, caption, label, unit):
+def latex_table(df, tests, algos, names, alpha, digits, gen, caption, label, unit, side_by_side = False):
     '''Bossek-style table: per instance mean +- sd and stat column; X^+ in the column of
-    configuration A means: A is significantly better (higher HV) than configuration X.'''
+    configuration A means: A is significantly better (higher HV) than configuration X.
+    algos: the configurations shown (may be a subset of the tested ones, see --show).'''
     idx = {a: i + 1 for i, a in enumerate(algos)}
     agg = df.groupby(['instance', 'algorithm'])['hv'].agg(['mean', 'std']).reset_index()
     alpha_str = f'{alpha:g}'
@@ -165,23 +166,24 @@ def latex_table(df, tests, algos, names, alpha, digits, gen, caption, label, uni
     out = ['\\begin{table}[p]', '\\centering', '\\scriptsize',
            f'\\caption{{{caption or default_caption}}}', f'\\label{{{label}}}',
            '\\setlength{\\tabcolsep}{3pt}',
-           '\\resizebox{\\textwidth}{!}{%',
+           # narrow tables (e.g. two configurations) keep their natural width
+           *(['\\resizebox{\\textwidth}{!}{%'] if len(algos) > 3 else []),
            '\\begin{tabular}{cr' + 'rl' * len(algos) + '}', '\\toprule']
     head = ' & '.join(f'\\multicolumn{{2}}{{c}}{{\\textbf{{{names[a]} ({idx[a]})}}}}' for a in algos)
-    out.append(f' & & {head} \\\\')
-    out.append(' '.join(f'\\cmidrule(lr){{{3 + 2 * i}-{4 + 2 * i}}}' for i in range(len(algos))))
-    out.append('Class & $I$ & ' + ' & '.join(['mean $\\pm$ sd & stat'] * len(algos)) + ' \\\\')
+    sub = ' & '.join(['mean $\\pm$ sd & stat'] * len(algos))
+    width = 2 + 2 * len(algos)
     insts = (df[['instance', 'class']].drop_duplicates()
              .assign(no = lambda d: d['instance'].map(instance_number))
              .sort_values(['class', 'no']))
+    blocks = []   # per class: list of row cell strings (without line end)
     for cls, block in insts.groupby('class', sort = True):
-        out.append('\\midrule')
+        rows = []
         for k, (_, row) in enumerate(block.iterrows()):
             inst, no = row['instance'], row['no']
-            a_ = agg[agg['instance'] == inst].set_index('algorithm')
+            a_ = agg[(agg['instance'] == inst) & agg['algorithm'].isin(algos)].set_index('algorithm')
             # bold: every configuration whose mean equals the best one at the printed precision
             best = round(a_['mean'].max(), digits)
-            t = tests[(tests['instance'] == inst) & tests['significant']]
+            t = tests[(tests['instance'] == inst) & tests['significant'] & tests['B'].isin(algos)]
             cells = []
             for a in algos:
                 mean, sd = a_.loc[a, 'mean'], a_.loc[a, 'std']
@@ -192,8 +194,31 @@ def latex_table(df, tests, algos, names, alpha, digits, gen, caption, label, uni
                 stat = '$' + ','.join(f'{b}^{{+}}' for b in beaten) + '$' if beaten else ''
                 cells += [f'{m_str} $\\pm$ {fmt_num(sd, digits)}', stat]
             first = f'\\multirow{{{len(block)}}}{{*}}{{{cls}}}' if k == 0 else ''
-            out.append(f'{first} & {no} & ' + ' & '.join(cells) + ' \\\\')
-    out += ['\\bottomrule', '\\end{tabular}%', '}', '\\end{table}']
+            rows.append(f'{first} & {no} & ' + ' & '.join(cells))
+        blocks.append(rows)
+    if side_by_side and len(blocks) % 2 == 0:
+        # first half of the classes on the left, second half on the right (e.g. C1|C3, C2|C4)
+        half = len(blocks) // 2
+        out[-2] = '\\begin{tabular}{cr' + 'rl' * len(algos) + 'c' + 'cr' + 'rl' * len(algos) + '}'
+        out.append(f' & & {head} & & & & {head} \\\\')
+        out.append(' '.join(f'\\cmidrule(lr){{{off + 3 + 2 * i}-{off + 4 + 2 * i}}}'
+                            for off in (0, width + 1) for i in range(len(algos))))
+        out.append(f'Class & $I$ & {sub} & \\hspace{{1em}} & Class & $I$ & {sub} \\\\')
+        for left, right in zip(blocks[:half], blocks[half:]):
+            out.append('\\midrule')
+            empty = ' & '.join([''] * width)
+            for k in range(max(len(left), len(right))):
+                l = left[k] if k < len(left) else empty
+                r = right[k] if k < len(right) else empty
+                out.append(f'{l} & & {r} \\\\')
+    else:
+        out.append(f' & & {head} \\\\')
+        out.append(' '.join(f'\\cmidrule(lr){{{3 + 2 * i}-{4 + 2 * i}}}' for i in range(len(algos))))
+        out.append(f'Class & $I$ & {sub} \\\\')
+        for rows in blocks:
+            out.append('\\midrule')
+            out += [f'{r} \\\\' for r in rows]
+    out += ['\\bottomrule', '\\end{tabular}%'] + (['}'] if len(algos) > 3 else []) + ['\\end{table}']
     return '\n'.join(out)
 
 
@@ -220,6 +245,11 @@ def main():
     ap.add_argument('--algo-col', default = 'operator', help = 'registry mode: design.csv column of the configuration')
     ap.add_argument('--order', nargs = '+', default = None, help = 'configurations and their order (default: as found)')
     ap.add_argument('--gen', type = int, default = None, help = 'registry mode: generation to test (default: last)')
+    ap.add_argument('--show', nargs = '+', default = None,
+                    help = 'configurations shown in the LaTeX table (default: all of --order); the tests and '
+                           'the Holm correction still cover all configurations of --order')
+    ap.add_argument('--side-by-side', action = 'store_true',
+                    help = 'LaTeX table: first half of the classes next to the second half (halves the height)')
     ap.add_argument('--alpha', type = float, default = 0.05)
     ap.add_argument('--correction', choices = ['holm', 'bh'], default = 'holm')
     ap.add_argument('--digits', type = int, default = 2)
@@ -286,8 +316,8 @@ def main():
 
     table_label = args.label or f'tab: {prefix} wmw'
     with open(path('wmw-table.tex'), 'w') as f:
-        f.write(latex_table(df, tests, algos, names, args.alpha, args.digits, gen,
-                            args.caption, table_label, unit) + '\n')
+        f.write(latex_table(df, tests, args.show or algos, names, args.alpha, args.digits, gen,
+                            args.caption, table_label, unit, side_by_side = args.side_by_side) + '\n')
     from render_wmw_table import render as render_table
     # tabular only (no table environment, caption or label), so that a chapter can wrap it in its
     # own table environment and keep the caption text in the chapter file

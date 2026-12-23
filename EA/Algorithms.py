@@ -6,39 +6,59 @@ import os
 def do_crowding_distance(individuals, fixed = False):
     '''Crowding distance of Deb et al. (2002). The original implementation (fixed = False) adds the
     accumulated distance to itself on every objective pass, i.e. for two objectives it computes
-    2 * d_1 + d_2 instead of d_1 + d_2; fixed = True computes the standard sum.'''
-    m = len(individuals[0].fitness)
-    n = len(individuals)
+    2 * d_1 + d_2 instead of d_1 + d_2; fixed = True computes the standard sum.
+
+    individuals: the solutions of one nondominated front (NSGA-II only calls this for the front
+                 that no longer fits completely into the next population).
+    Returns the same list, sorted by the last objective, with the attribute cdistance set on every
+    individual. A larger cdistance means the solution lies in a less crowded region of the front.'''
+    m = len(individuals[0].fitness)   # number of objectives (2 for the moMST problem)
+    n = len(individuals)              # number of solutions in this front
 
     # initialize crowding distances
     for i in range(n):
         individuals[i].cdistance = 0.0
 
-    # determine min and max values for all objectives
+    # determine min and max values for all objectives, used to normalize the distances so that
+    # objectives with large cost values do not dominate the sum
     f_max = [max([ind.fitness[i] for ind in individuals]) for i in range(m)]
     f_min = [min([ind.fitness[i] for ind in individuals]) for i in range(m)]
 
     norm = [f_max[i] - f_min[i] for i in range(m)]
     # Workaround: sometimes we get an error because f_max[i] = f_min[i] and thus be have a zero division
+    # (e.g. all solutions of the front have the same value in objective i); dividing by 1 then
+    # leaves the (zero) differences of this objective unchanged
     for i in range(m):
         if norm[i] < 0.001:
             norm[i] = 1
 
+    # one pass per objective: sort the front by objective i and add the normalized side length of
+    # the cuboid around each solution, spanned by its two neighbors in this sorted order
     for i in range(m):
         individuals.sort(key = lambda e: e.fitness[i])
+        # the extreme solutions of objective i are always kept, so they get an infinite distance;
+        # inf stays inf in all later passes, since inf + x = inf
         individuals[0].cdistance = float('inf')
         individuals[n - 1].cdistance = float('inf')
+        # inner solutions: distance between the left neighbor j - 1 and the right neighbor j + 1
         for j in range(1, n - 1):
             if fixed:
+                # standard crowding distance: d_1 + d_2 + ... + d_m
                 individuals[j].cdistance += (individuals[j + 1].fitness[i] - individuals[j - 1].fitness[i]) / norm[i]
             else:
+                # original implementation, kept for reproducibility of earlier runs: the current
+                # value is added to itself before adding d_i, so earlier objectives are weighted
+                # more (for m = 2: 2 * d_1 + d_2)
                 individuals[j].cdistance += individuals[j].cdistance + (individuals[j + 1].fitness[i] - individuals[j - 1].fitness[i]) / norm[i]
 
     return individuals
 
 def dominates(x, y):
-    n = len(x)
+    '''Pareto dominance for minimization: True if the fitness vector x dominates y, i.e. x is not
+    worse than y in any objective and strictly better in at least one.'''
+    n = len(x)   # number of objectives
     assert len(x) == len(y)
+    # not worse in every objective and strictly better in at least one
     return all([x[i] <= y[i] for i in range(n)]) and any([x[i] < y[i] for i in range(n)])
 
 def do_fast_nondominated_sorting(individuals):
@@ -54,7 +74,13 @@ def do_fast_nondominated_sorting(individuals):
     Deb, K., Pratap, A., and Agarwal, S. A Fast and Elitist Multiobjective Genetic
     Algorithm: NSGA-II. IEEE Transactions on Evolutionary Computation, 6 (8) (2002),
     182-197.
+
+    individuals: list of NSGA2Individual objects with evaluated fitness (in NSGA-II: R = P + Q).
+    Returns a list of layers (fronts) F_1, F_2, ..., each a list of individuals. Note that the last
+    entry of the returned list is always an empty layer, which marks the end of the loop below.
+    Runtime: O(M N^2) for M objectives and N individuals, dominated by the pairwise comparison.
     """
+    # layers[k] holds the individuals of front F_{k+1}, layers_indices[k] their positions in individuals
     layers = [[]]
     layers_indices = [[]]
 
@@ -83,20 +109,24 @@ def do_fast_nondominated_sorting(individuals):
             layers[0].append(individuals[i])
             layers_indices[0].append(i)
 
-    # now determine the remaining ranks
+    # now determine the remaining ranks: removing front k lowers the dominance counter of every
+    # point it dominates; points whose counter drops to 0 are only dominated by earlier fronts
+    # and therefore form the next front k + 1
     k = 0
     while len(layers_indices[k]) > 0:
-        layer2 = []
-        layer2_indices = []
+        layer2 = []           # individuals of the next front
+        layer2_indices = []   # their indices
         for i in layers_indices[k]:
             for j in dom_elements[i]:
                 dom_counter[j] = dom_counter[j] - 1
+                # j is not dominated by any point outside the fronts found so far
                 if dom_counter[j] == 0:
                     ranks[j] = k + 2
                     layer2.append(individuals[j])
                     layer2_indices.append(j)
 
         k += 1
+        # an empty layer2 ends the while loop, so it stays as the last (empty) entry of layers
         layers.append(layer2)
         layers_indices.append(layer2_indices)
 
@@ -124,6 +154,8 @@ class NSGA2Individual(object):
     def evaluate(self, objective_fun):
         """
         Calculate the individuals' objective function value.
+        The value is cached: an individual is only evaluated once, later calls return the stored
+        fitness without calling objective_fun again.
         """
 
         if self.fitness is None:
@@ -131,9 +163,11 @@ class NSGA2Individual(object):
         return self.fitness
 
     def get_solution(self):
+        '''Return the encoded solution (here: the spanning tree).'''
         return self.x
 
     def get_fitness(self):
+        '''Return the fitness vector, or None if the individual has not been evaluated yet.'''
         return self.fitness
 
 
@@ -166,7 +200,7 @@ class NSGA2(object):
           crowding distance order).
         * It allows for a (mu + lambda) strategy with arbitrary integer lambda > 0.
 
-        Reproduction -- three mutually exclusive ways to combine a crossover and a mutation operator,
+        Reproduction: three mutually exclusive ways to combine a crossover and a mutation operator,
         selected by which of p_crossover / (p_c, p_m) is given:
 
         * p_crossover ("either/or"): each offspring is generated by crossover of two randomly sampled
@@ -190,7 +224,7 @@ class NSGA2(object):
           obtained by crossover of two randomly sampled parents with probability p_c, or otherwise (prob.
           1 - p_c) by copying a single randomly sampled parent unchanged. That base is then, independently,
           mutated with probability p_m (left as-is otherwise). So an offspring can end up as crossover-only,
-          crossover-then-mutation, mutation-of-a-single-parent-only, or an untouched copy of one parent --
+          crossover-then-mutation, mutation-of-a-single-parent-only, or an untouched copy of one parent,
           unlike p_crossover, where exactly one of crossover/mutation always happens, never both, never
           neither.
         * Neither given: if a crossover operator is given, offspring are generated by crossing two randomly
@@ -223,6 +257,7 @@ class NSGA2(object):
         """
         super().__init__()
 
+        # parameter checks: the reproduction modes exclude each other (see docstring)
         assert mu >= 5
         assert lambdaa >= 1
         assert mutator is not None or crossover is not None
@@ -248,8 +283,8 @@ class NSGA2(object):
         if discard_clones:
             assert distinct_parents
 
-        self.mu = int(mu)
-        self.lambdaa = int(lambdaa)
+        self.mu = int(mu)             # population size
+        self.lambdaa = int(lambdaa)   # number of offspring per generation (lambda is a Python keyword)
         self.initializer = initializer
         self.objective_fun = objective_fun
         self.mutator = mutator
@@ -266,7 +301,8 @@ class NSGA2(object):
         self.p_m = p_m
         self.max_evals = max_evals
 
-        # calculate number of generations
+        # calculate number of generations: the initial population costs mu evaluations, every
+        # generation lambda more (e.g. mu = lambda = 100 and max_evals = 10100 give 100 generations)
         self.max_gens = math.ceil((self.max_evals - self.mu) / self.lambdaa)
 
         self.log_every = log_every
@@ -278,6 +314,7 @@ class NSGA2(object):
         self.fixed_crowding_distance = fixed_crowding_distance
         self.eliminate_duplicates = eliminate_duplicates
         self.duplicates_removed = 0
+        # counters of the duplicate handling in crossover_child
         self.repro_stats = dict(cx_calls = 0, parent_redraws = 0, no_distinct_partner = 0,
                                 clones_discarded = 0, clones_accepted_at_cap = 0)
 
@@ -285,42 +322,55 @@ class NSGA2(object):
         self.evals = 0
         self.gens = 0
 
-        # history
+        # history: copies of the population every log_every generations (see run and write_result)
         self.pf = None
         self.history = []
 
     def sample_parents(self):
+        '''Draw lambda parent indices uniformly at random (with replacement) for mutation.'''
         return [random.randint(0, self.mu - 1) for _ in range(self.lambdaa)]
 
     def sample_parent_pairs(self):
+        '''Draw lambda parent index pairs uniformly at random (with replacement) for crossover.
+        Both parents of a pair may be the same individual.'''
         return [(random.randint(0, self.mu - 1), random.randint(0, self.mu - 1)) for _ in range(self.lambdaa)]
 
     @staticmethod
     def tree_key(tree):
+        '''Hashable key of a spanning tree: the set of its edges, each stored as (smaller node,
+        larger node) so that the orientation of an edge does not matter. Two trees with the same
+        edge set get the same key, regardless of their edge order.'''
         return frozenset((e.v, e.w) if e.v < e.w else (e.w, e.v) for e in tree.get_edges())
 
     def crossover_child(self, P, keys, attempts):
         '''One crossover offspring with the duplicate handling of distinct_parents / discard_clones.
         keys[i] is the edge set of P[i]; attempts counts crossover calls of this generation.'''
         st = self.repro_stats
+        # repeat until an offspring is accepted (only loops more than once with discard_clones)
         while True:
+            # draw both parents uniformly at random
             i = random.randint(0, self.mu - 1)
             j = random.randint(0, self.mu - 1)
             if keys[j] == keys[i]:
                 if all(k == keys[i] for k in keys):
+                    # the whole population consists of the same tree: no distinct partner exists,
+                    # so the pair is accepted as drawn
                     st['no_distinct_partner'] += 1
                 else:
+                    # redraw the second parent until its tree differs from the first one
                     while keys[j] == keys[i]:
                         st['parent_redraws'] += 1
                         j = random.randint(0, self.mu - 1)
             child = self.crossover(P[i].x, P[j].x)
             st['cx_calls'] += 1
-            attempts[0] += 1
+            attempts[0] += 1   # attempts is a one-element list so the count persists across calls
             if not self.discard_clones:
                 return child
+            # discard_clones: only accept the offspring if it differs from both parents
             ck = self.tree_key(child)
             if ck != keys[i] and ck != keys[j]:
                 return child
+            # safety cap: accept the clone after too many crossover calls in this generation
             if attempts[0] >= self.max_attempts_factor * self.lambdaa:
                 st['clones_accepted_at_cap'] += 1
                 return child
@@ -328,21 +378,32 @@ class NSGA2(object):
 
     def adapt_p_crossover(self, Q, P):
         '''NSGA-IIa style update of p_crossover from the offspring Q that survived into P.'''
+        # identify survivors by object identity, since different individuals can share a fitness
         survivors = {id(ind) for ind in P}
+        # surviving offspring per operator
         n_cx = sum(1 for ind in Q if ind.origin == 'cx' and id(ind) in survivors)
         n_mut = sum(1 for ind in Q if ind.origin == 'mut' and id(ind) in survivors)
+        # offspring produced per operator in this generation
         used_cx = sum(1 for ind in Q if ind.origin == 'cx')
         used_mut = len(Q) - used_cx
         self.contribution_history.append((n_cx, n_mut, used_cx, used_mut))
         if self.adaptive_credit == 'rate':
+            # survival rate per operator; without offspring of one operator no rate exists,
+            # so p_crossover is kept
             if used_cx == 0 or used_mut == 0:
                 return
             n_cx, n_mut = n_cx / used_cx, n_mut / used_mut
         if n_cx + n_mut > 0:
+            # share of crossover in the credit, clipped so that neither operator dies out
             p = n_cx / (n_cx + n_mut)
             self.p_crossover = min(1.0 - self.p_crossover_min, max(self.p_crossover_min, p))
 
     def run(self) -> list:
+        '''Run NSGA-II until max_gens generations are done.
+        Returns the final population P (mu individuals) and the history of logged populations.
+        One generation: create lambda offspring Q from P, evaluate them, merge R = P + Q, sort R
+        into nondominated fronts and fill the next P front by front; the front that no longer fits
+        completely is cut by crowding distance.'''
 
         # initialise population
         P = [NSGA2Individual(self.initializer()) for _ in range(self.mu)]
@@ -361,6 +422,7 @@ class NSGA2(object):
 
         # main loop
         while self.gens < self.max_gens:
+            # update p_crossover for this generation (schedule) or record the current adaptive value
             if self.p_crossover_schedule is not None:
                 self.p_crossover = self.p_crossover_schedule(self.gens)
                 assert 0.0 < self.p_crossover < 1.0
@@ -370,8 +432,11 @@ class NSGA2(object):
             # generate offspring
             # print(f"|P_{self.gens}| = {len(P)}")
 
+            # the branches below are the reproduction modes of the docstring; origins records
+            # which operator produced each child ('cx' or 'mut'), needed for adaptive_p_crossover
             if self.distinct_parents:
-                keys = [self.tree_key(ind.x) for ind in P]
+                # crossover with duplicate handling (crossover_child), else mutation
+                keys = [self.tree_key(ind.x) for ind in P]   # edge sets of the current parents
                 attempts = [0]
                 children, origins = [], []
                 for _ in range(self.lambdaa):
@@ -383,6 +448,7 @@ class NSGA2(object):
                         children.append(self.mutator(P[i].x))
                         origins.append('mut')
             elif self.p_crossover is not None:
+                # "either/or" hybrid: crossover with probability p_crossover, mutation otherwise
                 children, origins = [], []
                 for _ in range(self.lambdaa):
                     if random.random() < self.p_crossover:
@@ -394,6 +460,7 @@ class NSGA2(object):
                         children.append(self.mutator(P[i].x))
                         origins.append('mut')
             elif self.p_c is not None:
+                # independent trials: crossover (p_c) or copy, then mutation with probability p_m
                 children = []
                 for _ in range(self.lambdaa):
                     if random.random() < self.p_c:
@@ -406,14 +473,17 @@ class NSGA2(object):
                         child = self.mutator(child)
                     children.append(child)
             elif self.crossover is not None:
+                # crossover only (pure CX), followed by mutation if a mutator is given
                 pairs = self.sample_parent_pairs()
                 children = [self.crossover(P[i].x, P[j].x) for i, j in pairs]
                 if self.mutator is not None:
                     children = [self.mutator(child) for child in children]
             else:
+                # mutation only (e.g. pure USGS-PRE)
                 parents = [P[i] for i in self.sample_parents()]
                 children = [self.mutator(x.x) for x in parents]
 
+            # wrap the children as individuals and evaluate them (lambda evaluations)
             Q = [NSGA2Individual(child) for child in children]
             if self.adaptive_p_crossover:
                 for ind, origin in zip(Q, origins):
@@ -423,9 +493,12 @@ class NSGA2(object):
             self.gens += 1
 
             # Combine population and offspring
-            P_parents = P
-            R = P + Q
+            P_parents = P   # kept for the on_generation observer
+            R = P + Q       # 2 * mu candidates for mu = lambda (elitist (mu + lambda) selection)
             if self.eliminate_duplicates:
+                # keep the first occurrence of every edge set; parents come first in R, so a clone
+                # of a parent is the copy that is removed. If fewer than mu unique trees remain,
+                # duplicates are added back in their original order to fill R up to mu
                 seen, unique, dups = set(), [], []
                 for ind in R:
                     key = self.tree_key(ind.x)
@@ -440,6 +513,7 @@ class NSGA2(object):
             layers = do_fast_nondominated_sorting(R)
             #print(layers)
 
+            # add complete fronts F_1, F_2, ... as long as they fit into the next population
             P = []
             i = 0
             while i < len(layers) and len(layers[i]) > 0 and ((len(P) + len(layers[i])) <= self.mu):
@@ -454,10 +528,12 @@ class NSGA2(object):
                 remaining = do_crowding_distance(layers[i], fixed = self.fixed_crowding_distance)
                 # print(f"{self.gens}: |P| = {len(P)}, missing = {no_missing}, |remaining| = {len(remaining)}")
 
+                # least crowded solutions first, so the selected part of the front stays spread out
                 remaining.sort(key = lambda e: e.cdistance, reverse = True)
 
                 P = P + remaining[0:no_missing]
 
+            # credit the operators by how many of their offspring survived into P
             if self.adaptive_p_crossover:
                 self.adapt_p_crossover(Q, P)
 
@@ -468,6 +544,8 @@ class NSGA2(object):
                 if (self.gens % self.log_every) == 0:
                     self.history.append(P[:])
 
+        # note: if max_gens is a multiple of log_every, the final population was already logged in
+        # the last loop iteration and is appended a second time here
         if self.log_every is not None:
             if (self.gens % self.log_every) == 0:
                 self.history.append(P[:])
@@ -477,7 +555,11 @@ class NSGA2(object):
         return P, self.history
 
     def write_result(self, outpath, total_time):
-        # write trajectory/history
+        '''Write the results of a finished run into outpath:
+        trajectory.csv (fitness of every logged population), pf.csv (fitness of the final
+        population) and runtime.csv (total_time of the run).'''
+        # write trajectory/history; the generation is reconstructed from the position in history,
+        # assuming one entry every log_every generations
         file = os.path.join(outpath, "trajectory.csv")
         with open(file, "w", newline = '') as csvfile:
             csvwriter = csv.writer(csvfile, delimiter = ",")

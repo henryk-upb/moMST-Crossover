@@ -62,7 +62,7 @@ def test_is_acyclic():
 
 
 def test_grapherator_import():
-    path_to_file = 'instances/CLASS1_100_4950_0_2_UNG_CEG_RWG-RWG_1.graph'
+    path_to_file = 'instances/100/CLASS1_100_4950_0_2_UNG_CEG_RWG-RWG_1.graph'
     graph = Graph.import_grapherator_format(path_to_file)
     assert graph.get_n() == 100
     assert graph.get_m() == 4950

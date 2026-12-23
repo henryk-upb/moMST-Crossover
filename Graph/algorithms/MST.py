@@ -129,7 +129,22 @@ class Prim(SingleObjectiveSolverInterface):
 
 
 class KruskalRelink:
-    """Kruskal-Relink method."""
+    """
+    Kruskal-Relink method, called Generalised Kruskal (GK) in the thesis.
+
+    GK(H, R_ord) gets a start forest H (initial_tree, or the empty graph (V, {}) if None)
+    and an ORDERED list of candidate edges R_ord (edges). It walks through R_ord from
+    the front and adds an edge {v, w} if v and w still lie in different components,
+    otherwise the edge would close a cycle and is skipped. It stops as soon as all
+    nodes are connected, so a forest with k components receives exactly k - 1 edges.
+
+    All edge selection logic of the operators therefore lies in two choices made by the
+    caller: which edges are fixed in H, and which edges appear in R_ord in which order.
+    If R_ord is sorted by the scalarised costs lambda_1 * c_1 + lambda_2 * c_2, the result
+    is the minimum spanning tree of (V, E(H) u R) under these costs, with E(H) fixed.
+    An edge of R is rejected exactly if cheaper edges (or edges of H) already connect
+    its two end nodes.
+    """
 
     def __init__(self,
                  graph: Graph,
@@ -183,7 +198,9 @@ class KruskalRelink:
             # prepare empty UnionFind
             uf = UnionFind(n)
 
-        # loop until all sets are merged
+        # loop until all sets are merged; uf holds one set per connected component, so
+        # uf.is_one_set() means the tree spans all nodes. i runs through the candidate
+        # list in its given order, the order decides which edges are preferred
         i = 0
         while not uf.is_one_set() and i < m_relevant:
             e = self.edges[i]
@@ -196,7 +213,11 @@ class KruskalRelink:
             if self.would_violate_constraint(self.tree, e):
                 continue
 
-            # skip edge if its addition would close a cycle
+            # skip edge if its addition would close a cycle: uf.union returns False if
+            # v and w are already in the same set (same component), otherwise it merges
+            # both sets and returns True. This also skips duplicate candidates (e.g. a
+            # sampled edge that a parent already contributed), since the second copy
+            # always finds its end nodes connected
             if not uf.union(v, w):
                 continue
 

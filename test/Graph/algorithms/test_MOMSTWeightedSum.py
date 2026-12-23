@@ -5,7 +5,7 @@ from EA.utils.EdgeSampler import do_fast_nondominated_sorting
 
 
 def test_MOMSTWeightedSum_on_complete_bi_weighted_graph():
-    path_to_file = 'instances/CLASS1_100_4950_0_2_UNG_CEG_RWG-RWG_1.graph'
+    path_to_file = 'instances/100/CLASS1_100_4950_0_2_UNG_CEG_RWG-RWG_1.graph'
     graph = Graph.import_grapherator_format(path_to_file)
 
     # equidistant weight vectors
