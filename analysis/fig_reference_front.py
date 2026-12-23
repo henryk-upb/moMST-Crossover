@@ -1,10 +1,10 @@
 #!/usr/bin/env python
 '''
-Virtual best front A* (reference_fronts.py) of one instance per class, in the compact thesis style
-of make_thesis_figures_operators.py. The instances are chosen with the same rule as the Pareto-front
+Virtual best front A* (data_reference_fronts.py) of one instance per class, in the compact thesis style
+of fig_operators.py. The instances are chosen with the same rule as the Pareto-front
 figures in the appendix (choose_instances, --seed 1), so the panels show the same instances.
 
-    python analysis/plot_reference_front.py [--seed 1] [--out figures/reference_front/reference-front] [--marker-size 0.8]
+    python analysis/fig_reference_front.py [--seed 1] [--out figures/reference_front/reference-front] [--marker-size 0.8]
     --marker-size: scatter size s (default 0.8 as in the thesis; larger values for the slides).
     REFERENCE_FRONTS_DIR=results/reference_fronts_ast_20reps selects another reference (default results/reference_fronts).
 '''
@@ -18,8 +18,8 @@ matplotlib.use('Agg')
 from matplotlib.ticker import MaxNLocator
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from analyze_hypervolume import infer_instance_class
-from make_thesis_figures_operators import new_grid, choose_instances, INK, MUTED, FONT
+from lib_hypervolume import infer_instance_class
+from fig_operators import new_grid, choose_instances, INK, MUTED, FONT
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -32,7 +32,7 @@ def main():
     args = ap.parse_args()
     os.makedirs(os.path.dirname(args.out), exist_ok = True)
 
-    # REFERENCE_FRONTS_DIR selects the reference, as in reference_fronts.py (e.g. results/reference_fronts_ast_20reps)
+    # REFERENCE_FRONTS_DIR selects the reference, as in data_reference_fronts.py (e.g. results/reference_fronts_ast_20reps)
     ref_dir = os.path.join(ROOT, os.environ.get('REFERENCE_FRONTS_DIR', os.path.join('results', 'reference_fronts')))
     print(f'reference: {ref_dir}')
     ref = pd.read_csv(os.path.join(ref_dir, 'reference_fronts.csv'))

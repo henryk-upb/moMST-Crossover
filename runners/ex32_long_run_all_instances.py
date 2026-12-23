@@ -4,15 +4,16 @@ import sys
 
 import pandas as pd
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "external", "expyrimenter"))
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # repository root
+sys.path[:0] = [ROOT, os.path.join(ROOT, "external", "expyrimenter")]
 from Experiments.Backend import JoblibRunnerBackend
 
-import sampled_hybrids_runner_expyrimenter as ex20
+import ex20_sampled_hybrids as ex20
 
 '''
 LONG RUNS ON ALL INSTANCES: 1000 GENERATIONS (ex32)
 
-Like ex23 (long_run_hybrids_runner_expyrimenter.py), but on all 40 instances with n = 100
+Like ex23 (ex23_long_run_hybrids.py), but on all 40 instances with n = 100
 (C1 to C4, 10 each) instead of one instance per class:
   * HYB-UCX-S, HYB-XCX-S: sampled UCX-S / XCX-S + USGS-PRE, either/or, p_crossover = 0.4
   * USGS-PRE:             pure mutation

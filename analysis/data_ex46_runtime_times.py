@@ -2,16 +2,16 @@
 '''
 ex46: CPU times for the Ch. 7 runtime figure (Fig. 7.4) from its own batch
 (results/approximations/ex46_runtime_ch7_rerun, the complete rerun).
-Writes ch7_hybrid/hybrid-vs-pure-times.csv in the format of analyze_progress_and_runtime.py
+Writes ch7_hybrid/hybrid-vs-pure-times.csv in the format of fig_progress_and_runtime.py
 (columns class, instance, repl, algorithm, wall, cpu; HYB-XCX named HYBRID-0.4 as in ex19 and ex44),
-so that plot_runtime_by_class.py can be used unchanged. Fig. 5.3 keeps ex44, Ch. 9 uses ex45.
+so that fig_runtime_by_class.py can be used unchanged. Fig. 5.3 keeps ex44, Ch. 9 uses ex45.
 
-  python3 analysis/ex46_runtime_times.py --out figures/thesis/ex46_runtime_ch7
+  python3 analysis/data_ex46_runtime_times.py --out figures/thesis/ex46_runtime_ch7
 '''
 import argparse
 import os
 
-from ex44_runtime_times import load_times
+from data_ex44_runtime_times import load_times
 
 REGISTRY = 'results/approximations/ex46_runtime_ch7_rerun'
 CONFIGS = ['UNION', 'INTER', 'XOR', 'USGS-PRE', 'HYB-XCX']

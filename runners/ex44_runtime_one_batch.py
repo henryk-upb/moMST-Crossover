@@ -11,11 +11,11 @@ CPU times are measured under the same conditions:
   * HYB-XCX:                  exact XCX + USGS-PRE, either/or, p_c = 0.4
   * HYB-UCX-S, HYB-XCX-S:     sampled crossover + USGS-PRE, either/or, p_c = 0.4
 All 40 instances, repetitions 1-20, 100 generations. The runner, the seed rule and the CPU time
-measurement are taken unchanged from ex26 (twenty_repetitions_runner_expyrimenter.py), so the fronts
+measurement are taken unchanged from ex26 (ex26_repetitions_11_20.py), so the fronts
 are identical to the existing runs and only the runtimes are new.
 
-  python3 runtime_one_batch_runner_expyrimenter.py          # full batch
-  python3 runtime_one_batch_runner_expyrimenter.py check    # one job, compared with ex26
+  python3 runners/ex44_runtime_one_batch.py          # full batch
+  python3 runners/ex44_runtime_one_batch.py check    # one job, compared with ex26
 '''
 import filecmp
 import os
@@ -23,7 +23,7 @@ import sys
 
 import pandas as pd
 
-import twenty_repetitions_runner_expyrimenter as ex26
+import ex26_repetitions_11_20 as ex26
 from Experiments.Backend import JoblibRunnerBackend
 
 REGISTRY_PATH = "results/approximations/ex44_runtime_one_batch"

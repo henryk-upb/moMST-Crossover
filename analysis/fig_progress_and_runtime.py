@@ -2,11 +2,11 @@
 '''
 Progress over the generations and runtime of several configurations on ALL instances of a
 registry (e.g. ex19: UNION, INTER, XOR, USGS-PRE, HYBRID-0.4), in the compact thesis layout of
-make_thesis_figures_operators.py (one panel per class).
+fig_operators.py (one panel per class).
 
 Per instance, the reference point and the reference front are shared by all thesis experiments
-(reference_fronts.py): every HV is divided by the HV of the non-dominated set of all solutions
-found by all configurations of the registries in REGISTRY_GLOBS of reference_fronts.py over all
+(data_reference_fronts.py): every HV is divided by the HV of the non-dominated set of all solutions
+found by all configurations of the registries in REGISTRY_GLOBS of data_reference_fronts.py over all
 generations and repetitions (relative HV, 100 % = reference front A*). Ranks are computed among the configurations of each (instance, repl)
 block at every logged generation (1 = highest HV).
 
@@ -17,7 +17,7 @@ Figures:
   * final-boxplot:     boxplot of the final relative HV (generation 100) per configuration; black
                        outlines, median line in the configuration's colour
   * final-boxplot-abs: as final-boxplot, but the absolute final HV on one instance per class
-                       (chosen like make_thesis_figures_operators.py --seed)
+                       (chosen like fig_operators.py --seed)
   * hv-progress:       mean absolute HV over the generations on the same instances (band: quartiles),
                        or the HV of one repetition with --hv-repl
   * runtime:           CPU time per run (median, band: quartiles) per configuration and class
@@ -25,7 +25,7 @@ Figures:
                        (bars: quartiles)
 
 Usage:
-  python analysis/analyze_progress_and_runtime.py results/approximations/ex19_hybrid_vs_pure_runtime \\
+  python analysis/fig_progress_and_runtime.py results/approximations/ex19_hybrid_vs_pure_runtime \\
       --prefix hybrid-vs-pure --note "..."
 '''
 
@@ -43,11 +43,11 @@ from matplotlib.lines import Line2D
 from matplotlib.patches import Rectangle
 from matplotlib.ticker import MaxNLocator, MultipleLocator
 
-from analyze_hypervolume import (read_params, collect_trajectories,
+from lib_hypervolume import (read_params, collect_trajectories,
                                  hypervolume_2d, infer_instance_class, archive_generic_run)
-from analyze_edge_diversity import set_gen_axis
-from reference_fronts import load_reference, reference_for, relative_hv
-from make_thesis_figures_operators import (new_grid, finish, styles, display_name, choose_instances, plot_hv_progress,
+from lib_edge_diversity import set_gen_axis
+from data_reference_fronts import load_reference, reference_for, relative_hv
+from fig_operators import (new_grid, finish, styles, display_name, choose_instances, plot_hv_progress,
                                           MUTED, FONT)
 
 
@@ -59,7 +59,7 @@ def hv_records(rows, registry, algo_col, reference, rename = None):
          logged generation (every 10 generations from generation 0; read_trajectory drops the
          duplicated copy of the final population that the log labels one step later).
       2. Per instance, the reference point ref and HV(A*) = hv_ref are read from
-         results/reference_fronts/reference_points.csv, which reference_fronts.py builds once. All
+         results/reference_fronts/reference_points.csv, which data_reference_fronts.py builds once. All
          configurations, repetitions and generations of an instance use the same ref, so their HV
          values are directly comparable.
       3. hypervolume_2d (pymoo) computes the area dominated by the population and bounded by ref.
@@ -219,7 +219,7 @@ def final_boxplot(df, out_base, value = 'rel_hv', ylabel = 'Final relative HV (%
     HV, which cannot be pooled over the instances of a class (they differ by 10-20 % in scale).
     ylims: {class: lower bound} -- axis from the lower bound up to 100 % with 100 as the top tick,
     so that boxplots of different experiments (e.g. Fig. 9.3 and 9.5) share the scale per class."""
-    from make_thesis_figures_operators import INK
+    from fig_operators import INK
     final = df[df['gen'] == df['gen'].max()]
     if chosen is not None:
         final = final[final['instance'].isin(chosen.values())]
@@ -281,7 +281,7 @@ def runtime_panels(times, out_base):
     """One panel over all runs (the CPU time hardly depends on the instance class), same size and
     fonts as the 2x2 panels so it can be placed next to them: a vertical boxplot per configuration
     (box: quartiles, whiskers: 1.5 IQR), median and factor relative to USGS-PRE written above."""
-    from make_thesis_figures_operators import FIGSIZE, GRID, INK
+    from fig_operators import FIGSIZE, GRID, INK
     order, style = styles(times['algorithm'].unique())
     plt.rcParams.update({'font.size': FONT, 'axes.labelsize': FONT, 'xtick.labelsize': FONT - 1,
                          'ytick.labelsize': FONT - 1, 'legend.fontsize': FONT, 'axes.linewidth': 0.6})
@@ -331,7 +331,7 @@ def runtime_wide(times, out_base, table_font = None, display_width_pt = None, te
     table_font / display_width_pt: font file for the table (e.g. the thesis text font) and the width
     at which the PDF is shown in the document; the table font size is then chosen so that the
     table prints at text_size_pt after LaTeX scales the (tightly cropped) figure to that width."""
-    from make_thesis_figures_operators import GRID, INK
+    from fig_operators import GRID, INK
     order, style = styles(times['algorithm'].unique())
     if 'USGS-PRE' in order:   # baseline of the factor row first
         order = ['USGS-PRE'] + [a for a in order if a != 'USGS-PRE']

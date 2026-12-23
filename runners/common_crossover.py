@@ -8,7 +8,8 @@ import pandas as pd
 # expyrimenter is a git submodule under external/expyrimenter/ (see
 # .gitmodules) -- it is its own top-level "Experiments" package, so it
 # needs its own sys.path entry rather than living at the repo root.
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "external", "expyrimenter"))
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # repository root
+sys.path[:0] = [ROOT, os.path.join(ROOT, "external", "expyrimenter")]
 from Experiments.Registry import Registry
 from Experiments.Backend import JoblibRunnerBackend, SequentialRunnerBackend
 

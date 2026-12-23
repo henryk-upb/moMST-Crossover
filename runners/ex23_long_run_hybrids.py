@@ -7,22 +7,23 @@ import pandas as pd
 # expyrimenter is a git submodule under external/expyrimenter/ (see
 # .gitmodules) -- it is its own top-level "Experiments" package, so it
 # needs its own sys.path entry rather than living at the repo root.
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "external", "expyrimenter"))
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "analysis"))
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # repository root
+sys.path[:0] = [ROOT, os.path.join(ROOT, "external", "expyrimenter")]
+sys.path.insert(0, os.path.join(ROOT, "analysis"))
 from Experiments.Backend import JoblibRunnerBackend
 
-import sampled_hybrids_runner_expyrimenter as ex20
-from make_thesis_figures_operators import choose_instances
+import ex20_sampled_hybrids as ex20
+from fig_operators import choose_instances
 
 '''
 LONG RUNS: 1000 GENERATIONS
 
-Same configurations, operators and seeds as ex20 (sampled_hybrids_runner_expyrimenter.py), but
+Same configurations, operators and seeds as ex20 (ex20_sampled_hybrids.py), but
 with a budget of 1000 instead of 100 generations (mu + lambda * 1000 = 100,100 evaluations):
   * HYB-UCX-S, HYB-XCX-S: sampled UCX-S / XCX-S + USGS-PRE, either/or, p_crossover = 0.4
   * HYB-XCX:              exact XCX + USGS-PRE, p_crossover = 0.4
   * USGS-PRE:             pure mutation
-One instance per class (chosen like make_thesis_figures_operators.py --seed 1, i.e. the
+One instance per class (chosen like fig_operators.py --seed 1, i.e. the
 representatives of the single-instance thesis figures), 10 repetitions. Every job additionally
 writes the CPU time (cpu_time.csv).
 '''

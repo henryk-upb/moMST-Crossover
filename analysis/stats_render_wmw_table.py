@@ -1,13 +1,13 @@
 #!/usr/bin/env python
 '''
-Render the LaTeX tables of wilcoxon_per_instance.py (<prefix>-wmw-table.tex) to PNG, so they
+Render the LaTeX tables of stats_wilcoxon_per_instance.py (<prefix>-wmw-table.tex) to PNG, so they
 look exactly like in the thesis (Palatino, A4 text width, booktabs) and can be read directly
 in analysis_log/.
 
 Needs pdflatex, pdfcrop and ghostscript (gs).
 
 Usage:
-  python analysis/render_wmw_table.py <prefix>-wmw-table.tex [more.tex ...]
+  python analysis/stats_render_wmw_table.py <prefix>-wmw-table.tex [more.tex ...]
       -> writes <prefix>-wmw-table.png next to every .tex file
 '''
 import argparse

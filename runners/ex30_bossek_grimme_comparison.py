@@ -7,7 +7,8 @@ import time
 
 import pandas as pd
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "external", "expyrimenter"))
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # repository root
+sys.path[:0] = [ROOT, os.path.join(ROOT, "external", "expyrimenter")]
 from Experiments.Registry import Registry
 from Experiments.Backend import JoblibRunnerBackend, SequentialRunnerBackend
 
@@ -15,9 +16,9 @@ from Graph.Graph import Graph
 from EA.Algorithms import NSGA2
 from EA.Operators import RandomWalkMutator, EdgeExchangeMutator, USGMutator
 from EA.utils.EdgeSampler import EdgeSamplerUniform
-from crossover_runner_expyrimenter import setup_initializer, setup_crossover, objective_fun
-from operator_comparison_runner_expyrimenter import setup_mutator as setup_mutator_by_name
-import pc_sweep_exact_xor_runner_expyrimenter as hybrid_setup
+from common_crossover import setup_initializer, setup_crossover, objective_fun
+from common_mutation import setup_mutator as setup_mutator_by_name
+import common_hybrid as hybrid_setup
 
 '''
 ex30: ALL MUTATION OPERATORS OF BOSSEK & GRIMME VS. OUR OPERATORS

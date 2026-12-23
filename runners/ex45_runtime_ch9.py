@@ -9,16 +9,16 @@ registry measures only the four configurations of that figure in one shuffled ba
   * HYB-XCX:               exact XCX + USGS-PRE, either/or, p_c = 0.4
   * USGS-PRE:              pure mutation
 All 40 instances, repetitions 1-20, 100 generations. Runner, seed rule and CPU time measurement
-are taken unchanged from ex26 (twenty_repetitions_runner_expyrimenter.py), as in ex44, so the
+are taken unchanged from ex26 (ex26_repetitions_11_20.py), as in ex44, so the
 fronts are identical to the existing runs and only the runtimes are new.
 Fig. 5.3 and Ch. 7 keep ex44.
 
-  python3 runtime_ch9_runner_expyrimenter.py
+  python3 runners/ex45_runtime_ch9.py
 '''
 import os
 import sys
 
-import twenty_repetitions_runner_expyrimenter as ex26
+import ex26_repetitions_11_20 as ex26
 from Experiments.Backend import JoblibRunnerBackend
 
 REGISTRY_PATH = "results/approximations/ex45_runtime_ch9"

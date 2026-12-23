@@ -4,7 +4,7 @@ Best p_crossover over the WHOLE run ("anytime" view) for a p_crossover sweep reg
 (e.g. ex17: exact XOR + USGS-PRE, p_crossover in {0.0, ..., 1.0}, all instances).
 
 For every instance the reference point and the reference front are shared by all thesis
-experiments (reference_fronts.py). For every run the HV of each logged population (generations
+experiments (data_reference_fronts.py). For every run the HV of each logged population (generations
 10, 20, ..., 100) is computed, and
   * relative HV = 100 * hv / HV of the non-dominated set of all solutions found by all
                   configurations of ex10-ex25 over all generations and repetitions
@@ -16,14 +16,14 @@ highest mean anytime score is "best"; every other value is compared with it by a
 Wilcoxon signed-rank test over the (instance, repl) blocks, Holm-corrected within the class.
 Values that are not significantly worse (p_holm >= alpha) are "tied with the best".
 
-Figures (compact thesis layout of make_thesis_figures_operators.py):
+Figures (compact thesis layout of fig_operators.py):
   * pc-anytime-heatmap: one panel per class, x = p_c, y = generation, colour = mean rank
                         (yellow = better, purple = worse); the best p_c of every generation is marked
   * pc-anytime-score:   anytime score per class over p_c (band: quartiles), best p_c filled,
                         values tied with the best drawn as a thick segment
 
 Usage:
-  python analysis/analyze_pc_anytime.py results/approximations/ex17_pc_sweep_exact_xor_all \\
+  python analysis/fig_pc_anytime.py results/approximations/ex17_pc_sweep_exact_xor_all \\
       --prefix pc-anytime-exact-xor-all --thesis-dir ../moMST-Crossover-LaTeX/figures --note "..."
 '''
 
@@ -39,10 +39,10 @@ import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
 from scipy.stats import wilcoxon
 
-from reference_fronts import load_reference, reference_for, relative_hv
-from analyze_hypervolume import (read_params, collect_trajectories,
+from data_reference_fronts import load_reference, reference_for, relative_hv
+from lib_hypervolume import (read_params, collect_trajectories,
                                  hypervolume_2d, infer_instance_class, holm_correction, archive_generic_run)
-from make_thesis_figures_operators import new_grid, PALETTE, MARKERS, INK, MUTED, GRID, FIGSIZE, FONT
+from fig_operators import new_grid, PALETTE, MARKERS, INK, MUTED, GRID, FIGSIZE, FONT
 
 
 def load_checkpoint_hv(registry):

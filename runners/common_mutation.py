@@ -10,7 +10,8 @@ import pandas as pd
 # expyrimenter is a git submodule under external/expyrimenter/ (see
 # .gitmodules) -- it is its own top-level "Experiments" package, so it
 # needs its own sys.path entry rather than living at the repo root.
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "external", "expyrimenter"))
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # repository root
+sys.path[:0] = [ROOT, os.path.join(ROOT, "external", "expyrimenter")]
 from Experiments.Registry import Registry
 from Experiments.Backend import JoblibRunnerBackend, SequentialRunnerBackend
 
@@ -36,13 +37,13 @@ from EA.Algorithms import NSGA2
 '''
 OPERATOR COMPARISON (pure crossover, pure mutation, AND hybrid, as ONE factor)
 
-Unlike crossover_runner_expyrimenter.py (only crossover operators) and
+Unlike common_crossover.py (only crossover operators) and
 ex04_runner_expyrimenter.py (only mutation operators), which live in two
 separate registries with different design.csv schemas ("crossover" vs.
 "mutator" column), this runner puts all operators into a single "operator"
 column of ONE registry, directly comparable side by side (same instances,
 same common-random-number seeds per repl) via a single
-    analysis/analyze_hypervolume.py results/approximations/ex07 --algo-col operator
+    analysis/lib_hypervolume.py results/approximations/ex07 --algo-col operator
 call across all of them at once. Three modes:
   * CROSSOVER_OPERATORS: pure crossover-only run (no mutator), like ex05.
   * MUTATION_OPERATORS: pure mutation-only run (no crossover), like ex04.

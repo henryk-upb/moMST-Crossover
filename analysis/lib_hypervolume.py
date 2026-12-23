@@ -61,7 +61,7 @@ nie mit den Ergebnissen eines anderen Runners/Experiments vermischt werden
 verwenden koennen und sonst gleiche instance_label-Ordner kollidieren wuerden.
 
 Nutzung:
-  python analysis/analyze_hypervolume.py results/approximations/ex05 \
+  python analysis/lib_hypervolume.py results/approximations/ex05 \
       --instance instances/50/CLASS1_50_1225_0_2_UNG_CEG_RWG-RWG_1.graph \
       --note "XOR-CX Bugfix: Algorithmus 5 statt fixierter Schnittmenge"
 '''
@@ -90,7 +90,7 @@ INSTANCE_CLASS_RE = re.compile(r'^CLASS(\d+)_')
 
 def infer_instance_class(instance_path):
     '''Instanzklasse "C<k>" aus dem Dateinamen (z.B. CLASS1_50_..._1.graph -> "C1").
-    Absichtlich hier dupliziert statt aus analyze_quality_by_size.py importiert, um
+    Absichtlich hier dupliziert statt aus lib_quality_by_size.py importiert, um
     einen Zirkelimport zu vermeiden (jenes Modul importiert bereits aus diesem hier).'''
     m = INSTANCE_CLASS_RE.match(os.path.basename(instance_path))
     if not m:
@@ -202,7 +202,7 @@ def compute_hv_progress_table(by_algo_traj, ref):
 def compute_cross_instance_table(params_rows, registry_path, algo_cols):
     '''
     Runs the per-instance HV pipeline (reference point and reference front of the
-    instance shared by all thesis experiments, see reference_fronts.py) for EVERY
+    instance shared by all thesis experiments, see data_reference_fronts.py) for EVERY
     instance in params_rows, then combines all instances into one long DataFrame
     with two instance-independent measures per (instance, repl, algorithm):
       * rank: 1 = best (highest HV) among the K algorithms in that (instance, repl) block
@@ -211,7 +211,7 @@ def compute_cross_instance_table(params_rows, registry_path, algo_cols):
     Raw hv itself is NOT comparable across instances (different scale/n), so
     aggregate plots/tests should use rank or relative_pct, not hv, directly.
     '''
-    from reference_fronts import load_reference, reference_for  # imports this module
+    from data_reference_fronts import load_reference, reference_for  # imports this module
     reference = load_reference()
     instances = sorted(set(row['instance'] for row in params_rows))
     frames = []
@@ -375,7 +375,7 @@ def plot_distributions_by_class(by_class, out_dir):
     (Violin/ECDF) mit einem Panel je Instanzklasse, statt vier separate Bilder
     je Klasse -- rohe HV bleibt dabei nie ueber Instanzen gemischt, jedes Panel
     zeigt weiterhin genau eine Instanz. by_class: {class_label: (df, instance_label)}.
-    Kein Boxplot hier: quality_by_class_boxplot.png (analyze_quality_by_size.py
+    Kein Boxplot hier: quality_by_class_boxplot.png (lib_quality_by_size.py
     --facet-by class) zeigt exakt dieselben rohen HV-Werte bereits als Boxplot,
     ein zweiter waere reine Duplikation.'''
     os.makedirs(out_dir, exist_ok = True)
@@ -611,7 +611,7 @@ def archive_run(archive_root, experiment_label, instance_label, algo_col, report
 def archive_generic_run(archive_root, experiment_label, entry_label, title, note, copy_paths,
                          changelog_header, row_template, changelog_rows):
     '''Reusable version of archive_run() for analysis scripts other than this module's own HV
-    summary/desc format (analyze_pf_and_convergence.py, analyze_quality_by_size.py, ...). Copies
+    summary/desc format (analyze_pf_and_convergence.py, lib_quality_by_size.py, ...). Copies
     copy_paths into a timestamped, never-overwritten entry under archive_root/experiment_label/,
     writes a summary.md, and appends one row per dict in changelog_rows to
     archive_root/experiment_label/CHANGELOG.md (created with changelog_header if new). Each row
@@ -670,7 +670,7 @@ def main():
                                 'Instanz oder --all-instances wird EIN Bild je Diagrammtyp (Violin/ECDF) mit '
                                 'einem Panel je Instanzklasse erzeugt; rohe HV bleibt dabei nie ueber '
                                 'Instanzen gemischt. Boxplot/Progress bewusst weggelassen, da '
-                                'analyze_quality_by_size.py (--facet-by class) bzw. analyze_indicator_'
+                                'lib_quality_by_size.py (--facet-by class) bzw. analyze_indicator_'
                                 'progress.py (--facet-by-class) dieselben Werte bereits liefern. '
                                 'Ueberschreibt --instance/--all-instances.')
     parser.add_argument('--algo-col', default = 'crossover',

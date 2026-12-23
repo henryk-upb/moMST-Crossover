@@ -4,11 +4,11 @@ Average CPU time per run, grouped by instance class: one group of bars per class
 one bar per configuration (colour as in all thesis figures, USGS-PRE first), legend on top.
 Error bars show the standard deviation over all runs of a class.
 
-Input: the <prefix>-times.csv written by analyze_progress_and_runtime.py
+Input: the <prefix>-times.csv written by fig_progress_and_runtime.py
 (columns class, instance, repl, algorithm, wall, cpu).
 
 Usage:
-  python analysis/plot_runtime_by_class.py figures/thesis/ex20_sampled_hybrids/hy-s-vs-hy-usgs-times.csv \
+  python analysis/fig_runtime_by_class.py figures/thesis/ex20_sampled_hybrids/hy-s-vs-hy-usgs-times.csv \
       --experiment ex20_sampled_hybrids --prefix hy-s-vs-hy-usgs \
       --thesis-dir ../moMST-Crossover-LaTeX/figures
 '''
@@ -24,8 +24,8 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 import matplotlib.transforms
 
-from analyze_hypervolume import archive_generic_run
-from make_thesis_figures_operators import styles, display_name, FONT, INK, MUTED, GRID
+from lib_hypervolume import archive_generic_run
+from fig_operators import styles, display_name, FONT, INK, MUTED, GRID
 
 
 def plot(times, out_base, value = 'cpu', ratio_table = False):

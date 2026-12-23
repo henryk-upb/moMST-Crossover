@@ -9,12 +9,12 @@ p_crossover = 0.0, 0.1, ..., 1.0 vor (0.0 = reine Mutation, 1.0 = reines XOR,
 dazwischen NSGA2's Mode 1 -- ein Zufallswurf pro Nachkomme zwischen Crossover
 und Mutation, siehe EA.Algorithms.NSGA2).
 
-Rohe HV ist -- wie in analyze_hypervolume.py dokumentiert -- NICHT zwischen
+Rohe HV ist -- wie in lib_hypervolume.py dokumentiert -- NICHT zwischen
 Instanzen vergleichbar (jede Klasse hat ihre eigene Kantengewicht-Skala; C1
 liegt z.B. bei ~4.8 Mio., C4 bei ~5.8 Tsd.). Da hier aber genau das
 klassenuebergreifende MUSTER (der umgedrehte U-Shape) im selben Koordinaten-
 system verglichen werden soll, wird -- wie compute_cross_instance_table() in
-analyze_hypervolume.py es fuer den Algorithmenvergleich tut -- relative_pct
+lib_hypervolume.py es fuer den Algorithmenvergleich tut -- relative_pct
 verwendet: je (Instanz, Wiederholung)-Block auf den besten dort gefundenen
 p_crossover-Wert normiert (100% = beste Stufe dieser Wiederholung). Das macht
 alle vier Klassen direkt vergleichbar, ohne dass die absolute Skala den
@@ -38,7 +38,7 @@ Zwei Plots:
     optimale p_crossover-Stufe im Laufe der Optimierung verschiebt.
 
 Nutzung:
-  python analysis/analyze_pc_sweep.py results/approximations/ex09_pc_sweep_by_class
+  python analysis/data_pc_sweep.py results/approximations/ex09_pc_sweep_by_class
 '''
 
 import argparse
@@ -49,8 +49,8 @@ import matplotlib
 import matplotlib.pyplot as plt
 import pandas as pd
 
-from reference_fronts import load_reference, reference_for, relative_hv
-from analyze_hypervolume import (
+from data_reference_fronts import load_reference, reference_for, relative_hv
+from lib_hypervolume import (
     read_params, collect_fronts, collect_trajectories,
     compute_hv_table, compute_hv_progress_table, infer_instance_class, archive_generic_run,
 )
@@ -65,7 +65,7 @@ def compute_pc_sweep_tables(rows, registry_path, progress_gens=PROGRESS_GENS):
 
     df_final: class, instance, p_crossover, repl, hv, rank, relative_pct -- one row per
     (instance, p_crossover, repl), final (gen=100) front. Reference point and reference front
-    shared by all thesis experiments (reference_fronts.py); relative_pct = 100 * hv / HV of the
+    shared by all thesis experiments (data_reference_fronts.py); relative_pct = 100 * hv / HV of the
     non-dominated set of all solutions found by all configurations of ex10-ex25 over all
     generations and repetitions -- scale-independent across classes. hv_ref is kept in both
     tables so the progress lines can be normalised the same way.
@@ -156,7 +156,7 @@ def plot_pc_sweep_grid(df_final, df_progress, out_dir, progress_gens=PROGRESS_GE
     gemeinsamen Koordinatensystem (plot_pc_sweep(), alle Klassen auf einer Skala)
     von der viel groesseren Streuung zwischen den Klassen ueberdeckt wuerden (C1
     liegt HV-maessig bei ~10 Mio., C4 bei ~1.4 Mio. -- siehe Moduldoc). Gleiches
-    Prinzip wie analyze_hypervolume.plot_distributions_by_class().
+    Prinzip wie lib_hypervolume.plot_distributions_by_class().
 
     Zusaetzlich zur durchgezogenen Linie (finale Front nach 100 Generationen, aus
     pf.csv) zeigt jedes Panel den Zwischenstand nach 20 (gepunktet) und 50

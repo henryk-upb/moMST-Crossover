@@ -13,16 +13,16 @@ configurations). Each one goes into a NEW registry, so repetitions 1-10 stay unt
   long         ex41_long_run_all_instances_r11_20   as ex32 (1000 gens, sampled hybrids, USGS-PRE), 1200 jobs
   long_hy_xcx  ex42_long_run_hy_xcx_r11_20          as ex36 (1000 gens, HYB-XCX),                   400 jobs
 
-Merge with analysis/merge_registries.py afterwards.
+Merge with analysis/data_merge_registries.py afterwards.
 
-  python repetitions_11_20_runner_expyrimenter.py pc_sweep [--smoke]
-  python repetitions_11_20_runner_expyrimenter.py bg       [--smoke]
-  python repetitions_11_20_runner_expyrimenter.py long     [--smoke]
-  python repetitions_11_20_runner_expyrimenter.py long_hy_xcx [--smoke]
+  python runners/ex39_42_repetitions_11_20.py pc_sweep [--smoke]
+  python runners/ex39_42_repetitions_11_20.py bg       [--smoke]
+  python runners/ex39_42_repetitions_11_20.py long     [--smoke]
+  python runners/ex39_42_repetitions_11_20.py long_hy_xcx [--smoke]
 
 --smoke: 2 generations, 1 instance, 2 repetitions, into results/smoke/<registry> (for a quick check).
 
-  python repetitions_11_20_runner_expyrimenter.py check
+  python runners/ex39_42_repetitions_11_20.py check
 
 --check / check: reproducibility test before the new repetitions. Re-runs one original job (repetition 1,
 first instance) of ex17, ex30, ex32 and ex36 with the current code and compares pf.csv and
@@ -36,14 +36,15 @@ import sys
 
 import pandas as pd
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "external", "expyrimenter"))
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # repository root
+sys.path[:0] = [ROOT, os.path.join(ROOT, "external", "expyrimenter")]
 from Experiments.Backend import JoblibRunnerBackend
 
-import pc_sweep_exact_xor_runner_expyrimenter as pcs
-import bossek_grimme_comparison_runner_expyrimenter as bg
-import sampled_hybrids_runner_expyrimenter as ex20
-import long_run_all_instances_runner_expyrimenter as ex32
-import long_run_hy_xcx_runner_expyrimenter as ex36
+import common_hybrid as pcs
+import ex30_bossek_grimme_comparison as bg
+import ex20_sampled_hybrids as ex20
+import ex32_long_run_all_instances as ex32
+import ex36_long_run_hy_xcx as ex36
 
 REPLS = list(range(11, 21))
 

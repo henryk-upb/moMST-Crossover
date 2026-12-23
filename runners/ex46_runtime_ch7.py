@@ -9,19 +9,19 @@ registry measures the five configurations of Fig. 7.4 in one shuffled batch:
   * USGS-PRE:           pure mutation
   * HYB-XCX:            exact XCX + USGS-PRE, either/or, p_c = 0.4
 All 40 instances, repetitions 1-20, 100 generations. Runner, seed rule and CPU time measurement
-are taken unchanged from ex26 (twenty_repetitions_runner_expyrimenter.py), as in ex44 and ex45, so
+are taken unchanged from ex26 (ex26_repetitions_11_20.py), as in ex44 and ex45, so
 the fronts are identical to the existing runs and only the runtimes are new.
 Fig. 5.3 keeps ex44, Ch. 9 uses ex45.
 
 Complete rerun: the first run (registry ex46_runtime_ch7) stopped after 2279 of 4000 jobs and is
 kept unused, so that all 4000 runtimes come from one batch.
 
-  python3 runtime_ch7_rerun_runner_expyrimenter.py
+  python3 runners/ex46_runtime_ch7.py
 '''
 import os
 import sys
 
-import twenty_repetitions_runner_expyrimenter as ex26
+import ex26_repetitions_11_20 as ex26
 from Experiments.Backend import JoblibRunnerBackend
 
 REGISTRY_PATH = "results/approximations/ex46_runtime_ch7_rerun"

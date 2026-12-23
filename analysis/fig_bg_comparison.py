@@ -1,8 +1,8 @@
 #!/usr/bin/env python
 '''
 ex30: readable figures and WMW tables for the comparison of all Bossek & Grimme mutation
-operators against UCX, XCX-S and HY-UCX-S. Reads the outputs of analyze_progress_and_runtime.py
-(checkpoint-hv csv) and wilcoxon_per_instance.py (tests csv, Holm over all 11 configurations),
+operators against UCX, XCX-S and HY-UCX-S. Reads the outputs of fig_progress_and_runtime.py
+(checkpoint-hv csv) and stats_wilcoxon_per_instance.py (tests csv, Holm over all 11 configurations),
 so the test results are exactly the archived ones.
 
 Writes to figures/thesis/ex30_bossek_grimme_comparison/readable/:
@@ -15,7 +15,7 @@ Writes to figures/thesis/ex30_bossek_grimme_comparison/readable/:
                               numbering of all 11 configurations kept
 
 Usage:
-  python analysis/plot_bg_comparison.py
+  python analysis/fig_bg_comparison.py
 '''
 
 import os
@@ -27,8 +27,8 @@ import matplotlib.pyplot as plt
 import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from render_wmw_table import render as render_table
-from analyze_hypervolume import archive_generic_run
+from stats_render_wmw_table import render as render_table
+from lib_hypervolume import archive_generic_run
 
 BASE = 'figures/thesis/ex30_bossek_grimme_comparison'
 OUT = os.path.join(BASE, 'readable')

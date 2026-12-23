@@ -5,13 +5,13 @@ so that every analysis script works unchanged on 20 repetitions.
 
 Output: results/approximations_20reps/<name>/design.csv + experiments/<jobid> as relative symlinks
 to the original job folders (no copies, originals untouched). The folder is outside
-results/approximations/, so reference_fronts.py does not scan the jobs twice.
+results/approximations/, so data_reference_fronts.py does not scan the jobs twice.
 
 The design.csv keeps the algorithm column name of the main registry (e.g. 'operator' in ex10);
 configuration names of the extra registry are mapped with RENAME (only mapped ones are taken).
 
-  python analysis/merge_registries.py            # all merges whose sources exist
-  python analysis/merge_registries.py ex10 ex20  # only these
+  python analysis/data_merge_registries.py            # all merges whose sources exist
+  python analysis/data_merge_registries.py ex10 ex20  # only these
 '''
 import os
 import sys

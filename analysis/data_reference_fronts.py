@@ -7,15 +7,15 @@ ALL configurations of the thesis experiments ex10-ex29, ex30 and ex32 (n = 100),
 runs ex05_1000gens_* (only instance C1 _6, n = 100): every logged population of every
 generation snapshot (trajectory.csv, every 10 generations) and the final front (pf.csv), over
 all repetitions. The reference point is shared as well: the largest c1 and c2 over all these
-solutions, plus a margin of 5 % (as determine_reference_point in analyze_hypervolume.py, but
+solutions, plus a margin of 5 % (as determine_reference_point in lib_hypervolume.py, but
 over all experiments instead of a single registry).
 
     relative HV = 100 * HV(front, ref) / HV(reference front, ref)
 
 so 100 % means the same front quality in every chapter, and no run can exceed 100 %.
 
-    python analysis/reference_fronts.py           # (re)build results/reference_fronts/
-    python analysis/reference_fronts.py --summary # per instance: |reference front|, contributing experiments
+    python analysis/data_reference_fronts.py           # (re)build results/reference_fronts/
+    python analysis/data_reference_fronts.py --summary # per instance: |reference front|, contributing experiments
 
 Analysis scripts use load_reference() and relative_hv().
 '''
@@ -29,7 +29,7 @@ import pandas as pd
 from joblib import Parallel, delayed
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from analyze_hypervolume import hypervolume_2d
+from lib_hypervolume import hypervolume_2d
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 APPROX = os.path.join(ROOT, 'results', 'approximations')

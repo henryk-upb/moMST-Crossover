@@ -1,11 +1,11 @@
 #!/usr/bin/env python
 '''
 Fig. A.1 with the Bossek & Grimme mutation operators only (no crossover, no hybrid).
-Uses progress() from plot_bg_comparison.py on the same checkpoint-hv csv, so the curves are
+Uses progress() from fig_bg_comparison.py on the same checkpoint-hv csv, so the curves are
 identical to the full figure. All lines are solid, since no own operator is shown.
 
 Usage:
-  python analysis/plot_bg_mutation_only.py --base <folder with bg-comparison-checkpoint-hv.csv>
+  python analysis/fig_bg_mutation_only.py --base <folder with bg-comparison-checkpoint-hv.csv>
 '''
 
 import argparse
@@ -15,8 +15,8 @@ import sys
 import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import plot_bg_comparison as bg
-from analyze_hypervolume import archive_generic_run
+import fig_bg_comparison as bg
+from lib_hypervolume import archive_generic_run
 
 
 def main():

@@ -2,7 +2,7 @@
 '''
 Verlauf der (mittleren/medianen) Guete-Indikatoren ueber die Zeit (% des
 Generationen-Budgets), gepoolt ueber R Wiederholungen UND K Instanzen --
-direktes Pendant zu plot_progress() in analyze_hypervolume.py (dort nur HV,
+direktes Pendant zu plot_progress() in lib_hypervolume.py (dort nur HV,
 nur K=1 Instanz), hier verallgemeinert auf HV/Epsilon/Delta_p und beliebig
 viele Instanzen.
 
@@ -15,23 +15,23 @@ T x R x K grosse Wertematrix; deren Entwicklung ueber die Zeit (T) wird hier
 als Linienplot dargestellt (analog zur ECJ-2023-Studie).
 
 Rohe Indikatorwerte sind nur INNERHALB einer Instanz direkt vergleichbar
-(Skala haengt von Instanz/n ab, siehe analyze_hypervolume.py's
+(Skala haengt von Instanz/n ab, siehe lib_hypervolume.py's
 compute_cross_instance_table-Docstring) -- ueber mehrere Instanzen hinweg
-wird daher standardmaessig wie in analyze_mean_rankings.py per (Instanz,
+wird daher standardmaessig wie in lib_mean_rankings.py per (Instanz,
 Repl)-Block gerankt (1 = bester Wert) und der RANG statt des Rohwerts
 gemittelt/medianisiert. --raw-value zeigt stattdessen den Rohwert direkt --
 nur sinnvoll, wenn alle betrachteten Instanzen dieselbe Skala haben (z.B.
 genau eine Instanz, wie bislang bei hv_progress.png).
 
 Nutzung:
-  python analysis/analyze_indicator_progress.py results/approximations/ex07 --algo-col operator
+  python analysis/lib_indicator_progress.py results/approximations/ex07 --algo-col operator
 
   # feineres Zeitraster, Median statt Mittelwert
-  python analysis/analyze_indicator_progress.py results/approximations/ex07 --algo-col operator \
+  python analysis/lib_indicator_progress.py results/approximations/ex07 --algo-col operator \
       --budget-pcts 10,20,30,40,50,60,70,80,90,100 --stat median
 
   # rohe HV-Werte statt Rang (nur sinnvoll bei einer einzelnen Instanz)
-  python analysis/analyze_indicator_progress.py results/approximations/ex05:crossover \
+  python analysis/lib_indicator_progress.py results/approximations/ex05:crossover \
       --raw-value
 '''
 
@@ -43,9 +43,9 @@ import matplotlib
 import matplotlib.pyplot as plt
 import pandas as pd
 
-from analyze_hypervolume import get_git_info
-from analyze_mean_rankings import HIGHER_IS_BETTER, compute_indicator_table
-from analyze_quality_by_size import parse_registry_arg
+from lib_hypervolume import get_git_info
+from lib_mean_rankings import HIGHER_IS_BETTER, compute_indicator_table
+from lib_quality_by_size import parse_registry_arg
 
 INDICATOR_ORDER = ['HV', 'Epsilon', 'Delta_p']
 

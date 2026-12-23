@@ -9,21 +9,22 @@ import pandas as pd
 # expyrimenter is a git submodule under external/expyrimenter/ (see
 # .gitmodules) -- it is its own top-level "Experiments" package, so it
 # needs its own sys.path entry rather than living at the repo root.
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "external", "expyrimenter"))
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # repository root
+sys.path[:0] = [ROOT, os.path.join(ROOT, "external", "expyrimenter")]
 from Experiments.Registry import Registry
 from Experiments.Backend import JoblibRunnerBackend, SequentialRunnerBackend
 
 from Graph.Graph import Graph
 from EA.Algorithms import NSGA2
-from crossover_runner_expyrimenter import setup_initializer, setup_crossover, objective_fun
-from operator_comparison_runner_expyrimenter import setup_mutator
+from common_crossover import setup_initializer, setup_crossover, objective_fun
+from common_mutation import setup_mutator
 
 '''
 PURE CROSSOVER vs. USGS-PRE (first comparison of the thesis' evaluation chapter)
 
 The three pure crossover operators in their exact formalisation (UNION, INTER,
-XOR -- i.e. crossover_runner_expyrimenter.py's setup_crossover(), NOT the
-Sampled variants that operator_comparison_runner_expyrimenter.py registers
+XOR -- i.e. common_crossover.py's setup_crossover(), NOT the
+Sampled variants that common_mutation.py registers
 under the same names) against the pure-mutation baseline USGS-PRE, as ONE
 "operator" factor of a single registry (same instances, same common-random-
 number seeds per repl), on all four instance classes C1-C4 with n=100.

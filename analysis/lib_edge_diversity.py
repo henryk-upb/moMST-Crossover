@@ -3,7 +3,7 @@
 Edge diversity of the population over the generations (registry written by
 edge_diversity_runner_expyrimenter.py, one edge_diversity.csv per job).
 
-Figures (compact thesis layout of make_thesis_figures_operators.py, one panel per class,
+Figures (compact thesis layout of fig_operators.py, one panel per class,
 over ALL instances x repls of the class):
 
   * edge-diversity:   mean number of distinct edges in the population (band: quartiles),
@@ -20,11 +20,11 @@ over ALL instances x repls of the class):
 Plus edge-diversity-summary.csv / .md with the numbers per class and operator.
 
 Usage:
-  python analysis/analyze_edge_diversity.py results/approximations/ex11_edge_diversity_pure_cx \\
+  python analysis/lib_edge_diversity.py results/approximations/ex11_edge_diversity_pure_cx \\
       --note "..." [--thesis-dir ../moMST-Crossover-LaTeX/figures]
 
   # joint diagram: pure CX + USGS-PRE reference
-  python analysis/analyze_edge_diversity.py results/approximations/ex11_edge_diversity_pure_cx \\
+  python analysis/lib_edge_diversity.py results/approximations/ex11_edge_diversity_pure_cx \\
       results/approximations/ex11_edge_diversity_usgs_pre --label ex11_edge_diversity_cx_vs_usgs_pre
 '''
 
@@ -39,8 +39,8 @@ import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
 from matplotlib.ticker import MaxNLocator, MultipleLocator, ScalarFormatter
 
-from analyze_hypervolume import read_params, infer_instance_class, archive_generic_run
-from make_thesis_figures_operators import new_grid, finish, styles, display_name, MUTED, FONT
+from lib_hypervolume import read_params, infer_instance_class, archive_generic_run
+from fig_operators import new_grid, finish, styles, display_name, MUTED, FONT
 
 SNAPSHOTS = [0, 10, 20, 50, 100]
 

@@ -1,15 +1,15 @@
 #!/usr/bin/env python
 '''
 Pareto front approximation of several configurations at selected generations, one instance per
-class (chosen like make_thesis_figures_operators.py --seed, or given via --instances), in the
-compact thesis style of make_thesis_figures_operators.py.
+class (chosen like fig_operators.py --seed, or given via --instances), in the
+compact thesis style of fig_operators.py.
 
 Grid: one column per class, one row per generation. Within a column all panels share the axis
 limits, so the progress of the fronts over the generations is visible. Per configuration the
 non-dominated points of the population of ONE repetition (--repl) are drawn.
 
 Usage:
-  python analysis/plot_pf_over_generations.py results/approximations/ex20_sampled_hybrids \\
+  python analysis/fig_pf_over_generations.py results/approximations/ex20_sampled_hybrids \\
       --algo-col config --only HYB-UCX-S,HYB-XCX-S,HYB-XCX --gens 20,50,100 --prefix hy-s-vs-hy \\
       --thesis-dir ../moMST-Crossover-LaTeX/figures
 '''
@@ -22,8 +22,8 @@ import matplotlib
 matplotlib.use('Agg')
 from matplotlib.ticker import MaxNLocator
 
-from analyze_hypervolume import read_params, collect_trajectories, infer_instance_class, archive_generic_run
-from make_thesis_figures_operators import new_grid, finish, styles, choose_instances, MUTED, FONT
+from lib_hypervolume import read_params, collect_trajectories, infer_instance_class, archive_generic_run
+from fig_operators import new_grid, finish, styles, choose_instances, MUTED, FONT
 
 
 def non_dominated(points):

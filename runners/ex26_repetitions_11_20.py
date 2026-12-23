@@ -6,15 +6,16 @@ import time
 
 import pandas as pd
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "external", "expyrimenter"))
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # repository root
+sys.path[:0] = [ROOT, os.path.join(ROOT, "external", "expyrimenter")]
 from Experiments.Registry import Registry
 from Experiments.Backend import JoblibRunnerBackend, SequentialRunnerBackend
 
 from Graph.Graph import Graph
 from EA.Algorithms import NSGA2
-from crossover_runner_expyrimenter import setup_initializer, setup_crossover, objective_fun
-from operator_comparison_runner_expyrimenter import setup_mutator as setup_mutator_by_name
-import pc_sweep_exact_xor_runner_expyrimenter as hybrid_setup
+from common_crossover import setup_initializer, setup_crossover, objective_fun
+from common_mutation import setup_mutator as setup_mutator_by_name
+import common_hybrid as hybrid_setup
 
 '''
 EX26: REPETITIONS 11-20 FOR THE STATISTICAL TESTS OF THE EVALUATION CHAPTERS
@@ -30,7 +31,7 @@ all configurations), on all 40 instances (C1-C4, n = 100):
   * HYB-XCX:                  exact XCX + USGS-PRE, either/or, p_c = 0.4 (as ex17/ex19 HYBRID-0.4, ex20)
   * HYB-UCX-S, HYB-XCX-S:     sampled crossover + USGS-PRE, either/or, p_c = 0.4 (as ex20)
 
-  python twenty_repetitions_runner_expyrimenter.py
+  python runners/ex26_repetitions_11_20.py
 '''
 
 REGISTRY_PATH = "results/approximations/ex26_twenty_repetitions"

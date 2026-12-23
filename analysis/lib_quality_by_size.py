@@ -20,7 +20,7 @@ etc. -- unterscheiden).
 
   * --pool-instances: pro Facet-Wert werden ALLE gefundenen Instanzen
     gepoolt, aber nicht als rohe HV (deren Skala instanzabhaengig ist, siehe
-    analyze_hypervolume.py), sondern als relative_pct (100 * hv /
+    lib_hypervolume.py), sondern als relative_pct (100 * hv /
     beste-hv-im-selben-(Instanz,Repl)-Block) -- robustere, weil auf mehr
     Instanzen gestuetzte Variante desselben Vergleichs.
 
@@ -32,17 +32,17 @@ dasselbe und sind so direkt kombinierbar).
 Nutzung:
   # eine Registry, gefacettet nach Groesse (default; waechst automatisch mit,
   # sobald weitere Instanzgroessen fuer denselben Runner vorliegen)
-  python analysis/analyze_quality_by_size.py results/approximations/ex07 --algo-col operator
+  python analysis/lib_quality_by_size.py results/approximations/ex07 --algo-col operator
 
   # gefacettet nach Instanzklasse (C1-C4) statt Groesse -- sinnvoll wenn wie
   # bei ex07 alle Instanzen dieselbe Groesse haben; rohe HV bleibt erhalten,
   # aber jedes Panel vergleicht nur innerhalb EINER Instanz
-  python analysis/analyze_quality_by_size.py results/approximations/ex07 \
+  python analysis/lib_quality_by_size.py results/approximations/ex07 \
       --algo-col operator --facet-by class
 
   # zwei Registries mit unterschiedlichen Spaltennamen, gepoolt ueber alle
   # Instanzen je Facet-Wert
-  python analysis/analyze_quality_by_size.py results/approximations/ex07 \
+  python analysis/lib_quality_by_size.py results/approximations/ex07 \
       results/approximations/ex05:crossover \
       --algo-col operator --pool-instances --log-scale
 '''
@@ -55,7 +55,7 @@ import re
 import matplotlib.pyplot as plt
 import pandas as pd
 
-from analyze_hypervolume import (
+from lib_hypervolume import (
     read_params, collect_fronts, collect_trajectories, determine_reference_point,
     compute_hv_table, get_git_info,
 )
@@ -78,7 +78,7 @@ def infer_instance_size(instance_path):
 
 def infer_instance_class(instance_path):
     '''Instanzklasse "C<k>", abgeleitet aus derselben Namenskonvention (z. B.
-    CLASS1_50_..._1.graph -> "C1"). Wird u. a. von analyze_mean_rankings.py
+    CLASS1_50_..._1.graph -> "C1"). Wird u. a. von lib_mean_rankings.py
     genutzt, um Instanzen fuer das class-weise Ranking zu gruppieren.'''
     m = INSTANCE_NAME_RE.match(os.path.basename(instance_path))
     if not m:

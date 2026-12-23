@@ -7,15 +7,16 @@ import pandas as pd
 # expyrimenter is a git submodule under external/expyrimenter/ (see
 # .gitmodules) -- it is its own top-level "Experiments" package, so it
 # needs its own sys.path entry rather than living at the repo root.
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "external", "expyrimenter"))
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # repository root
+sys.path[:0] = [ROOT, os.path.join(ROOT, "external", "expyrimenter")]
 from Experiments.Backend import JoblibRunnerBackend
 
-from pc_sweep_exact_xor_runner_expyrimenter import make_runner, build_registry, PC_VALUES
+from common_hybrid import make_runner, build_registry, PC_VALUES
 
 '''
 P_CROSSOVER SWEEP, EXACT XOR, ALL INSTANCES
 
-Same runner as ex12 (pc_sweep_exact_xor_runner_expyrimenter.py: exact XOR +
+Same runner as ex12 (common_hybrid.py: exact XOR +
 USGS-PRE, Mode 1, p_crossover in {0.0, 0.1, ..., 1.0}, same seeds), but on all
 40 instances (C1-C4, 10 each) instead of only the "_6" instance per class, so the
 sweep can be reported as a class mean over all instances. The "_6" jobs reproduce

@@ -11,7 +11,7 @@ following the protocol of Bossek & Grimme (Evolutionary Computation 32(2), 2024)
     Grimme use 0.01 with 30 runs, we have only 10 repetitions per instance),
   * Vargha-Delaney A12 as effect size (P[HV_A > HV_B] + 0.5 P[HV_A = HV_B]), CSV only.
 
-The HV is the relative HV of analysis/reference_fronts.py (100 % = reference front of the
+The HV is the relative HV of analysis/data_reference_fronts.py (100 % = reference front of the
 instance), the same value as in all thesis figures. The test only uses ranks within one
 instance, so absolute and relative HV give identical test results.
 
@@ -33,7 +33,7 @@ Outputs (in --out, default figures/thesis/<registry>/):
                             copies this file, the chapter wraps it in its own table environment
 
 Usage:
-  python analysis/wilcoxon_per_instance.py results/approximations/ex10_pure_cx_vs_usgs_pre \\
+  python analysis/stats_wilcoxon_per_instance.py results/approximations/ex10_pure_cx_vs_usgs_pre \\
       --order UNION INTER XOR USGS-PRE --prefix pure-cx-vs-usgs-pre --thesis-dir ../moMST-Crossover-LaTeX/tables
 '''
 
@@ -231,7 +231,7 @@ def tabular_only(full):
 
 def load_registry(registry, algo_col, algos, gen):
     '''Relative HV (shared reference front) of every run at generation gen (default: last).'''
-    from analyze_progress_and_runtime import load
+    from fig_progress_and_runtime import load
     df, _ = load(registry, algo_col, algos)
     gen = df['gen'].max() if gen is None else gen
     df = df[df['gen'] == gen].copy()
@@ -272,7 +272,7 @@ def main():
                     help = 'analysis_log subfolder (default: name of the main registry)')
     args = ap.parse_args()
 
-    from make_thesis_figures_operators import display_name
+    from fig_operators import display_name
     renames = dict(r.split('=', 1) for r in args.rename)
     back = {new: old for old, new in renames.items()}
     if os.path.isdir(args.source):
@@ -318,7 +318,7 @@ def main():
     with open(path('wmw-table.tex'), 'w') as f:
         f.write(latex_table(df, tests, args.show or algos, names, args.alpha, args.digits, gen,
                             args.caption, table_label, unit, side_by_side = args.side_by_side) + '\n')
-    from render_wmw_table import render as render_table
+    from stats_render_wmw_table import render as render_table
     # tabular only (no table environment, caption or label), so that a chapter can wrap it in its
     # own table environment and keep the caption text in the chapter file
     with open(path('wmw-table.tex')) as f:
@@ -334,9 +334,9 @@ def main():
         print(f'copied {prefix}-wmw-tabular.tex to {args.thesis_dir} (caption and label stay in the chapter)')
 
     if not args.no_archive:
-        from analyze_hypervolume import archive_generic_run
+        from lib_hypervolume import archive_generic_run
         entry_dir = archive_generic_run(
-            args.archive_dir, args.archive_label or label, 'wilcoxon_per_instance',
+            args.archive_dir, args.archive_label or label, 'stats_wilcoxon_per_instance',
             title = 'Per-instance Wilcoxon-Mann-Whitney tests', note = args.note,
             copy_paths = written,
             changelog_header = '| Datum | Commit | Generation | alpha | Konfigurationen | Notiz |\n'

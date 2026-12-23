@@ -2,7 +2,7 @@
 '''
 
   Drei Indikatoren je Punktwolke:
-    * HV (hoeher = besser) -- wie analyze_hypervolume.py, Referenzpunkt wie dort.
+    * HV (hoeher = besser) -- wie lib_hypervolume.py, Referenzpunkt wie dort.
     * additiver Epsilon-Indikator (niedriger = besser) -- pymoo Epsilon(pf=Referenzmenge).
     * Delta_p (niedriger = besser) -- vereinfachte, in der EMO-Literatur uebliche
       Variante max(GD, IGD) mit euklidischem Abstand (pymoo GD/IGD, jeweils
@@ -15,10 +15,10 @@
   Bloecke gemittelt.
 
 Nutzung:
-  python analysis/analyze_mean_rankings.py results/approximations/ex07 --algo-col operator
+  python analysis/lib_mean_rankings.py results/approximations/ex07 --algo-col operator
 
   # nur finale Front (kein Budget-Vergleich), zwei Registries kombiniert
-  python analysis/analyze_mean_rankings.py results/approximations/ex07 \
+  python analysis/lib_mean_rankings.py results/approximations/ex07 \
       results/approximations/ex05:crossover \
       --algo-col operator --budget-pcts 100
 '''
@@ -36,11 +36,11 @@ from pymoo.indicators.hv import HV
 from pymoo.indicators.igd import IGD
 from pymoo.util.nds.non_dominated_sorting import NonDominatedSorting
 
-from reference_fronts import load_reference, reference_for
-from analyze_hypervolume import (
+from data_reference_fronts import load_reference, reference_for
+from lib_hypervolume import (
     read_params, collect_fronts, collect_trajectories, determine_reference_point, get_git_info,
 )
-from analyze_quality_by_size import infer_instance_class, parse_registry_arg
+from lib_quality_by_size import infer_instance_class, parse_registry_arg
 
 ND_SORTER = NonDominatedSorting()
 
@@ -114,7 +114,7 @@ def compute_indicator_table(registries, budget_pcts, instances_filter = None, in
             need_hv = 'HV' in indicators
             need_eps_or_dp = 'Epsilon' in indicators or 'Delta_p' in indicators
             if need_hv:
-                # reference point shared by all thesis experiments (reference_fronts.py)
+                # reference point shared by all thesis experiments (data_reference_fronts.py)
                 hv_ref, _ = reference_for(reference, instance)
                 hv_indicator = HV(ref_point = np.array(hv_ref))
             if need_eps_or_dp:

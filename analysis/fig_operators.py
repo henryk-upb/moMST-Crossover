@@ -2,7 +2,7 @@
 '''
 Compact thesis versions of two diagrams, drawn for display SIDE BY SIDE at half the
 text width (instead of shrinking the full-page diagrams of analyze_pf_and_convergence.py
-and analyze_indicator_progress.py, whose text becomes unreadable at that size):
+and lib_indicator_progress.py, whose text becomes unreadable at that size):
 
   * pf_approximation: final front of one repetition per operator, one panel per class
   * hv_progress:      mean HV over the generations (band: quartiles), one panel per class
@@ -14,7 +14,7 @@ panels, so they line up when placed next to each other. One instance per class i
 used (chosen like analyze_all.py --per-class --seed, or given via --instances).
 
 Usage:
-  python analysis/make_thesis_figures_operators.py results/approximations/ex10_pure_cx_vs_usgs_pre \\
+  python analysis/fig_operators.py results/approximations/ex10_pure_cx_vs_usgs_pre \\
       --seed 1 --thesis-dir ../moMST-Crossover-LaTeX/figures --prefix pure-cx-vs-usgs-pre
 '''
 
@@ -30,9 +30,9 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from matplotlib.ticker import MaxNLocator
 
-from analyze_hypervolume import read_params, collect_fronts, infer_instance_class, archive_generic_run
-from analyze_mean_rankings import compute_indicator_table
-from analyze_indicator_progress import compute_value_progress_by_class, add_generation_column
+from lib_hypervolume import read_params, collect_fronts, infer_instance_class, archive_generic_run
+from lib_mean_rankings import compute_indicator_table
+from lib_indicator_progress import compute_value_progress_by_class, add_generation_column
 
 # fixed operator order, colour and marker (colour follows the operator; the marker is a
 # second encoding so the operators stay distinguishable in greyscale print)
@@ -213,7 +213,7 @@ def plot_pf_approximation(rows, registry, algo_cols, chosen, out_base):
 
 
 def plot_hv_progress(agg, out_base, ylabel = 'Mean HV', band = True):
-    from analyze_edge_diversity import set_gen_axis   # local: analyze_edge_diversity imports this module
+    from lib_edge_diversity import set_gen_axis   # local: lib_edge_diversity imports this module
     classes = sorted(agg['class'].unique())
     fig, axes = new_grid(classes)
     order, style = styles(agg['algorithm'].unique())
@@ -239,7 +239,7 @@ def plot_hv_progress(agg, out_base, ylabel = 'Mean HV', band = True):
 
 
 def compute_mean_ranks(df):
-    '''As analyze_mean_rankings.py: within each (instance, repl) block ALL configurations
+    '''As lib_mean_rankings.py: within each (instance, repl) block ALL configurations
     (operator x generation) are ranked against each other (1 = highest HV), then the
     ranks are averaged per (class, gen, algorithm).'''
     df = df.copy()
@@ -249,7 +249,7 @@ def compute_mean_ranks(df):
 
 
 def plot_mean_ranks(ranks, out_base):
-    '''One panel as in analyze_mean_rankings.py: classes on the x-axis, one line per
+    '''One panel as in lib_mean_rankings.py: classes on the x-axis, one line per
     configuration -- colour/marker = operator, solid = end of the run, dashed = early.'''
     from matplotlib.lines import Line2D
     plt.rcParams.update({'font.size': FONT, 'axes.titlesize': FONT, 'axes.labelsize': FONT,

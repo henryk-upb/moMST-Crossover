@@ -1,21 +1,21 @@
 #!/usr/bin/env python
 '''
 ex44: CPU times of all runtime figures from ONE batch (results/approximations/ex44_runtime_one_batch).
-Writes the three <prefix>-times.csv files in the same format as analyze_progress_and_runtime.py
-(columns class, instance, repl, algorithm, wall, cpu), so that plot_runtime_by_class.py can be
+Writes the three <prefix>-times.csv files in the same format as fig_progress_and_runtime.py
+(columns class, instance, repl, algorithm, wall, cpu), so that fig_runtime_by_class.py can be
 used unchanged:
   ch5_pure_cx/pure-cx-vs-usgs-pre-times.csv   UNION, INTER, XOR, USGS-PRE          (Fig. 5.3)
   ch7_hybrid/hybrid-vs-pure-times.csv         + HYB-XCX (named HYBRID-0.4 as in ex19)  (Ch. 7)
   ch9_sampled/hy-s-vs-hy-times.csv            HYB-UCX-S, HYB-XCX-S, HYB-XCX, USGS-PRE  (Ch. 9)
 
-  python3 analysis/ex44_runtime_times.py --out figures/thesis/ex44_runtime_one_batch
+  python3 analysis/data_ex44_runtime_times.py --out figures/thesis/ex44_runtime_one_batch
 '''
 import argparse
 import os
 
 import pandas as pd
 
-from analyze_hypervolume import infer_instance_class
+from lib_hypervolume import infer_instance_class
 
 REGISTRY = 'results/approximations/ex44_runtime_one_batch'
 FIGURES = {
