@@ -26,7 +26,7 @@ HYBRID VS. USGS-PRE VS. PURE CROSSOVER: PERFORMANCE AND RUNTIME
 All configurations in ONE registry, run interleaved, so that their runtimes are
 measured under the same machine conditions (ex01 ran in Low Power Mode and ex03
 at a different time, so their runtimes are not comparable). On all 40 instances
-(C1-C4, 10 each) with 10 repetitions and the same seeds as ex01/ex03:
+(C1-C4, 10 each) with 20 repetitions and the same seeds as ex01/ex03:
   * UNION, INTER, XOR: pure exact crossover (identical to ex01)
   * USGS-PRE:          pure mutation (identical to ex01)
   * HYBRID-0.4:        exact XOR + USGS-PRE, Mode 1 with p_crossover = 0.4
@@ -114,7 +114,7 @@ if __name__ == "__main__":
     path_to_instances = "instances/100"
     instances = sorted((os.path.join(path_to_instances, f) for f in os.listdir(path_to_instances)),
                        key=lambda p: (int(p.rsplit("_", 1)[1].split(".")[0]), p))
-    repls = list(range(1, 11))
+    repls = list(range(1, 21))  # 20 repetitions
 
     reg = build_registry(REGISTRY_PATH, instances, OPERATORS, repls,
                          backend=JoblibRunnerBackend(ncores=os.cpu_count() - 1))

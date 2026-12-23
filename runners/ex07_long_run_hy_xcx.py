@@ -17,7 +17,7 @@ Like ex08 (ex08_long_run_hybrids.py), but on all 40 instances with n = 100
 (C1 to C4, 10 each) instead of one instance per class:
   * HYB-XCX: the initial hybrid, XCX + USGS-PRE, either/or, p_crossover = 0.4
   (adds the initial hybrid to ex06, which ran HYB-UCX-S, HYB-XCX-S and USGS-PRE)
-Budget 1000 generations (mu + lambda * 1000 = 100,100 evaluations), 10 repetitions, same seed
+Budget 1000 generations (mu + lambda * 1000 = 100,100 evaluations), 20 repetitions, same seed
 rule as ex05, so generations 0 to 100 reproduce the ex05 runs. Population logged every
 10 generations; every job additionally writes the CPU time (cpu_time.csv).
 '''
@@ -31,7 +31,7 @@ if __name__ == "__main__":
     path_to_instances = "instances/100"
     instances = sorted((os.path.join(path_to_instances, f) for f in os.listdir(path_to_instances)),
                        key=lambda p: (int(p.rsplit("_", 1)[1].split(".")[0]), p))
-    repls = list(range(1, 11))
+    repls = list(range(1, 21))  # 20 repetitions
 
     reg = ex05.build_registry(REGISTRY_PATH, instances, CONFIGS, repls,
                               backend=JoblibRunnerBackend(ncores=os.cpu_count() - 1))

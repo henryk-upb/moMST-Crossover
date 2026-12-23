@@ -18,27 +18,20 @@ from common_mutation import setup_mutator as setup_mutator_by_name
 import common_hybrid as hybrid_setup
 
 '''
-EX26: REPETITIONS 11-20 FOR THE STATISTICAL TESTS OF THE EVALUATION CHAPTERS
-
-The per-instance Wilcoxon-Mann-Whitney tests of the thesis use 10 repetitions per instance.
-This registry adds repetitions 11-20 for every configuration of the three evaluation chapters,
-so that the tests can be repeated with 20 repetitions per instance (repetitions 1-10 come from
-ex01/ex04/ex02/ex05). Same setup and seed rule as those registries (repl = k -> same seed for
-all configurations), on all 40 instances (C1-C4, n = 100):
+Runner shared by the runtime experiments ex10 to ex12: one make_runner for every configuration
+of ex01, ex02, ex04 and ex05, with the same seed rule (repl = k -> same seed for all
+configurations), so the fronts are identical to those experiments and only the CPU times are new:
   * UNION, INTER, XOR:        pure exact crossover (as ex01)
   * UNION-S, INTER-S, XOR-S:  pure sampled crossover, sigma = n/2 (as ex04)
   * USGS-PRE:                 pure mutation (as ex01)
-  * HYB-XCX:                  exact XCX + USGS-PRE, either/or, p_c = 0.4 (as ex03/ex02 HYBRID-0.4, ex05)
+  * HYB-XCX:                  exact XCX + USGS-PRE, either/or, p_c = 0.4 (HYBRID-0.4 in ex02 and ex04)
   * HYB-UCX-S, HYB-XCX-S:     sampled crossover + USGS-PRE, either/or, p_c = 0.4 (as ex05)
-
-  python runners/ex10_repetitions_11_20.py
+Every job writes its CPU time (cpu_time.csv).
 '''
 
-REGISTRY_PATH = "results/approximations/ex10_repetitions_11_20"
 PURE_CROSSOVER = ["UNION", "INTER", "XOR", "UNION-S", "INTER-S", "XOR-S"]
 SAMPLED_HYBRIDS = {"HYB-UCX-S": "UNION-S", "HYB-XCX-S": "XOR-S"}
 CONFIGS = PURE_CROSSOVER + ["USGS-PRE", "HYB-XCX"] + list(SAMPLED_HYBRIDS)
-REPLS = list(range(11, 21))
 HYBRID_PC = 0.4
 MU = 100
 LAMBDAA = 100
@@ -51,7 +44,7 @@ def make_runner(registry_path, max_gens=None):
         config = params["config"]
         repl = int(params["repl"])
 
-        # common random numbers: same seed for repl = k across all configurations (as ex01-ex05)
+        # common random numbers: same seed for repl = k across all configurations (as ex01 to ex05)
         random.seed(repl)
         seed = random.randint(1, 1_000_000)
         random.seed(seed)
@@ -112,18 +105,3 @@ def instance_list(path_to_instances="instances/100"):
                   key=lambda p: (int(p.rsplit("_", 1)[1].split(".")[0]), p))
 
 
-if __name__ == "__main__":
-    reg = build_registry(REGISTRY_PATH, instance_list(), CONFIGS, REPLS,
-                         backend=JoblibRunnerBackend(ncores=os.cpu_count() - 1))
-    print(reg)
-
-    runner = make_runner(REGISTRY_PATH)
-    reg.run(runner, batchsize=3 * (os.cpu_count() - 1))
-
-    print(reg)
-    print("failed:", reg.get_failed())
-    if reg.get_failed():
-        reg.show_logs(reg.get_failed())
-
-    res = reg.get_results(jobids=reg.get_done(), simplify=True)
-    print(pd.DataFrame(res).to_string())

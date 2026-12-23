@@ -304,7 +304,7 @@ def main():
     parser.add_argument('--algo-col', default = 'operator')
     parser.add_argument('--seed', type = int, default = 1, help = 'seed for choosing one instance per class (default: 1)')
     parser.add_argument('--instances', default = None, help = 'comma-separated instance paths instead of --seed')
-    parser.add_argument('--out', default = None, help = 'default: figures/thesis/<registry name>')
+    parser.add_argument('--out', default = None, help = 'default: figures/paper/<registry name>')
     parser.add_argument('--thesis-dir', default = None, help = 'also copy the PDFs into this directory')
     parser.add_argument('--prefix', default = None, help = 'file name prefix (default: registry name)')
     parser.add_argument('--archive-dir', default = 'analysis_log')

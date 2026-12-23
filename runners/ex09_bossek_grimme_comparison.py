@@ -39,7 +39,7 @@ Our operators:
   * XCX-S:     sampled XOR crossover (sigma = n/2, registry name XOR-S)
   * HYB-UCX-S: UCX-S + USGS-PRE, p_crossover = 0.4 (identical setup to ex05)
 
-All 40 instances (n = 100, C1-C4), 10 repetitions, 100 generations, mu = lambda = 100,
+All 40 instances (n = 100, C1-C4), 20 repetitions, 100 generations, mu = lambda = 100,
 same seed rule as the other experiments. Every job writes its CPU time (cpu_time.csv).
 '''
 
@@ -131,7 +131,7 @@ if __name__ == "__main__":
     path_to_instances = "instances/100"
     instances = sorted((os.path.join(path_to_instances, f) for f in os.listdir(path_to_instances)),
                        key=lambda p: (int(p.rsplit("_", 1)[1].split(".")[0]), p))
-    repls = list(range(1, 11))
+    repls = list(range(1, 21))  # 20 repetitions
     path = REGISTRY_PATH
     if smoke:
         instances, repls, path = instances[:1], [1], REGISTRY_PATH + "_smoke"

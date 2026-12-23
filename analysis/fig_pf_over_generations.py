@@ -80,7 +80,7 @@ def main():
     parser.add_argument('--seed', type = int, default = 1, help = 'seed for choosing one instance per class (default: 1)')
     parser.add_argument('--instances', default = None, help = 'comma-separated instance paths instead of --seed')
     parser.add_argument('--prefix', default = None)
-    parser.add_argument('--out', default = None, help = 'default: figures/thesis/<registry name>')
+    parser.add_argument('--out', default = None, help = 'default: figures/paper/<registry name>')
     parser.add_argument('--thesis-dir', default = None, help = 'also copy the PDF there')
     parser.add_argument('--archive-dir', default = 'analysis_log')
     parser.add_argument('--no-archive', action = 'store_true')

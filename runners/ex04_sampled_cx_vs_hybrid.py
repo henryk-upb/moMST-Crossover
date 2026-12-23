@@ -23,7 +23,7 @@ import common_hybrid as hybrid_setup
 '''
 SAMPLED CROSSOVER VS. USGS-PRE VS. HYBRID
 
-Compares, on all 40 instances (C1-C4, 10 each) with 10 repetitions and the
+Compares, on all 40 instances (C1-C4, 10 each) with 20 repetitions and the
 same seeds as ex01/ex03:
   * UNION-S, INTER-S, XOR-S: pure sampled crossover (candidate pool = the
     exact operator's pool plus sigma = n/2 randomly sampled edges)
@@ -34,7 +34,7 @@ same seeds as ex01/ex03:
 
 REGISTRY_PATH = "results/approximations/ex04_sampled_cx_vs_hybrid"
 CROSSOVER_OPERATORS = ["UNION-S", "INTER-S", "XOR-S"]
-OPERATORS = CROSSOVER_OPERATORS + ["USGS-PRE", "HYBRID-0.4"]
+OPERATORS = CROSSOVER_OPERATORS + ["USGS-PRE", "HYBRID-0.4", "XOR"]
 HYBRID_PC = 0.4
 MU = 100
 LAMBDAA = 100
@@ -63,8 +63,8 @@ def make_runner(registry_path, max_gens=None):
         gens = max_gens if max_gens is not None else GENS
         max_evals = MU + LAMBDAA * gens
 
-        # "XOR" (exact XCX, identical to ex01) was added later with extend_registry.py, so that the
-        # sampled operators can be compared with their exact counterpart in the same registry
+        # "XOR": exact XCX (identical to ex01), so that the sampled operators can be compared with
+        # their exact counterpart in the same registry
         if operator in CROSSOVER_OPERATORS or operator == "XOR":
             algo_kwargs = dict(crossover=setup_crossover(graph, operator, n), mutator=None)
         elif operator == "USGS-PRE":
@@ -107,7 +107,7 @@ if __name__ == "__main__":
     path_to_instances = "instances/100"
     instances = sorted((os.path.join(path_to_instances, f) for f in os.listdir(path_to_instances)),
                        key=lambda p: (int(p.rsplit("_", 1)[1].split(".")[0]), p))
-    repls = list(range(1, 11))
+    repls = list(range(1, 21))  # 20 repetitions
 
     reg = build_registry(REGISTRY_PATH, instances, OPERATORS, repls,
                          backend=JoblibRunnerBackend(ncores=os.cpu_count() - 1))

@@ -25,7 +25,7 @@ Why rank-sum (unpaired) and not the signed-rank test (paired)?
 Input: either a registry (results/approximations/exXX_...), or a CSV with columns
 algorithm, repl, hv, instance[, class] (legacy mode, absolute HV).
 
-Outputs (in --out, default figures/thesis/<registry>/):
+Outputs (in --out, default figures/paper/<registry>/):
   <prefix>-wmw-tests.csv    one row per (instance, A, B): p_raw, p_adj, A12, significant
   <prefix>-wmw-summary.txt  per class: on how many instances A is significantly better than B
   <prefix>-wmw-table.tex    Bossek-style table: mean +- sd and stat column (X^+ notation)
@@ -263,7 +263,7 @@ def main():
     ap.add_argument('--note', default = '')
     ap.add_argument('--extra-registry', default = None,
                     help = 'registry mode: second registry with further repetitions of the same configurations '
-                           '(e.g. ex10: repetitions 11-20); its runs are added to those of the main registry')
+                           '(e.g. repetitions 11-20); its runs are added to those of the main registry')
     ap.add_argument('--extra-algo-col', default = 'config', help = 'design.csv column of the extra registry')
     ap.add_argument('--rename', nargs = '+', default = [],
                     help = 'OLD=NEW: rename configurations after loading (applied to both registries), '

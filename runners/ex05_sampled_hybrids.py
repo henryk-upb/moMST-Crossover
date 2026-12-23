@@ -23,10 +23,10 @@ import common_hybrid as hybrid_setup
 '''
 HYBRIDS WITH SAMPLED CROSSOVER
 
-Each sampled crossover operator (UCX-S, ICX-S, XCX-S; registry names UNION-S,
-INTER-S, XOR-S in common_crossover.setup_crossover, sigma = n/2)
+The sampled crossover operators UCX-S and XCX-S (registry names UNION-S and XOR-S in
+common_crossover.setup_crossover, sigma = n/2), each
 combined with USGS-PRE in Mode 1 ("either/or") with p_crossover = 0.4, on all
-40 instances (C1-C4, 10 each) with 10 repetitions and the same seeds as
+40 instances (C1-C4, 10 each) with 20 repetitions and the same seeds as
 ex01/ex03/ex02. References in the same registry:
   * HYB-XCX:  exact XCX + USGS-PRE, p_crossover = 0.4 (identical to ex03/ex02)
   * USGS-PRE: pure mutation (identical to ex01/ex02)
@@ -36,7 +36,7 @@ Every job additionally writes the CPU time of the optimisation (cpu_time.csv).
 
 REGISTRY_PATH = "results/approximations/ex05_sampled_hybrids"
 SAMPLED_HYBRIDS = {"HYB-UCX-S": "UNION-S", "HYB-ICX-S": "INTER-S", "HYB-XCX-S": "XOR-S"}
-CONFIGS = list(SAMPLED_HYBRIDS) + ["HYB-XCX", "USGS-PRE"]
+CONFIGS = ["HYB-UCX-S", "HYB-XCX-S", "HYB-XCX", "USGS-PRE"]
 HYBRID_PC = 0.4
 MU = 100
 LAMBDAA = 100
@@ -112,7 +112,7 @@ if __name__ == "__main__":
     path_to_instances = "instances/100"
     instances = sorted((os.path.join(path_to_instances, f) for f in os.listdir(path_to_instances)),
                        key=lambda p: (int(p.rsplit("_", 1)[1].split(".")[0]), p))
-    repls = list(range(1, 11))
+    repls = list(range(1, 21))  # 20 repetitions
 
     reg = build_registry(REGISTRY_PATH, instances, CONFIGS, repls,
                          backend=JoblibRunnerBackend(ncores=os.cpu_count() - 1))

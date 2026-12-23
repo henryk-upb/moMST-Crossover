@@ -29,7 +29,7 @@ if __name__ == "__main__":
     path_to_instances = "instances/100"
     instances = sorted((os.path.join(path_to_instances, f) for f in os.listdir(path_to_instances)),
                        key=lambda p: (int(p.rsplit("_", 1)[1].split(".")[0]), p))
-    repls = list(range(1, 11))
+    repls = list(range(1, 21))  # 20 repetitions
 
     reg = build_registry(REGISTRY_PATH, instances, PC_VALUES, repls,
                          backend=JoblibRunnerBackend(ncores=os.cpu_count() - 1))

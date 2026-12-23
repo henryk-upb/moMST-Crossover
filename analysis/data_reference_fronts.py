@@ -3,7 +3,7 @@
 Shared reference for the relative hypervolume of every thesis figure and table.
 
 For every instance, the reference front is the non-dominated set of ALL solutions found by
-ALL configurations of the thesis experiments ex01 to ex14 and of the preliminary runs listed in
+ALL configurations of the experiments ex01 to ex09 and of the preliminary runs listed in
 REGISTRY_GLOBS (n = 100; the two early 1000-generation runs preliminary/ex05_1000gens_* only
 cover instance C1 _6): every logged population of every
 generation snapshot (trajectory.csv, every 10 generations) and the final front (pf.csv), over
@@ -36,11 +36,12 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 APPROX = os.path.join(ROOT, 'results', 'approximations')
 # REFERENCE_FRONTS_DIR selects another reference (e.g. results/reference_fronts_n50 for preliminary/ex31)
 OUT_DIR = os.path.join(ROOT, os.environ.get('REFERENCE_FRONTS_DIR', os.path.join('results', 'reference_fronts')))
-# A* of the thesis (data/reference_fronts_ast_20reps): thesis experiments ex01 to ex14 (not the runtime
-# runs ex15 to ex17) plus preliminary runs, which are not part of this repository
-REGISTRY_GLOBS = ['ex0[1-9]_*', 'ex1[0-4]_*',
+# A* (data/reference_fronts_ast_20reps): experiments ex01 to ex09 (not the runtime runs ex10 to ex12)
+# plus preliminary runs, which are not part of this repository
+REGISTRY_GLOBS = ['ex0[1-9]_*',
                   'preliminary/ex1[1-6]_*', 'preliminary/ex2[1245789]_*',
-                  'preliminary/ex05_1000gens_*']   # 1000-generation runs on C1 _6 (n = 100)
+                  'preliminary/ex05_1000gens_*',            # 1000-generation runs on C1 _6 (n = 100)
+                  'preliminary/ex05_sampled_hybrids_hyb_icx_s']   # HYB-ICX-S, repetitions 1-10
 MARGIN = 0.05
 # REF_MODE selects the reference point (2026-12-09):
 #   'max': largest c1 and c2 over ALL logged solutions (incl. generation 0) x (1 + MARGIN)  [draft of 5.12.]

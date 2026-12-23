@@ -188,7 +188,7 @@ def main():
     parser.add_argument('registry_path')
     parser.add_argument('--prefix', default = 'pc-anytime')
     parser.add_argument('--alpha', type = float, default = 0.05)
-    parser.add_argument('--out', default = None, help = 'default: figures/thesis/<registry name>')
+    parser.add_argument('--out', default = None, help = 'default: figures/paper/<registry name>')
     parser.add_argument('--thesis-dir', default = None, help = 'also copy the PDFs into this directory')
     parser.add_argument('--archive-dir', default = 'analysis_log')
     parser.add_argument('--no-archive', action = 'store_true')

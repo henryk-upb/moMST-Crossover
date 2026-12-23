@@ -115,7 +115,7 @@ def main():
     parser = argparse.ArgumentParser(description = __doc__, formatter_class = argparse.RawDescriptionHelpFormatter)
     parser.add_argument('sweep_dir', help = 'output directory of data_pc_sweep.py')
     parser.add_argument('--prefix', default = 'pc-sweep')
-    parser.add_argument('--out', default = None, help = 'default: figures/thesis/<sweep dir name>')
+    parser.add_argument('--out', default = None, help = 'default: figures/paper/<sweep dir name>')
     parser.add_argument('--thesis-dir', default = None, help = 'also copy the PDFs into this directory')
     parser.add_argument('--archive-dir', default = 'analysis_log')
     parser.add_argument('--no-archive', action = 'store_true')

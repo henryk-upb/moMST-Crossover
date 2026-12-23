@@ -1,14 +1,14 @@
 #!/usr/bin/env python
 '''
-ex15: CPU times of all runtime figures from ONE batch (results/approximations/ex15_runtime_ch5).
+ex10: CPU times of all runtime figures from ONE batch (results/approximations/ex10_runtime_pure_cx).
 Writes the three <prefix>-times.csv files in the same format as fig_progress_and_runtime.py
 (columns class, instance, repl, algorithm, wall, cpu), so that fig_runtime_by_class.py can be
 used unchanged:
-  ch5_pure_cx/pure-cx-vs-usgs-pre-times.csv   UNION, INTER, XOR, USGS-PRE          (Fig. 5.3)
-  ch7_hybrid/hybrid-vs-pure-times.csv         + HYB-XCX (named HYBRID-0.4 as in ex02)  (Ch. 7)
-  ch9_sampled/hy-s-vs-hy-times.csv            HYB-UCX-S, HYB-XCX-S, HYB-XCX, USGS-PRE  (Ch. 9)
+  pure_cx/pure-cx-vs-usgs-pre-times.csv   UNION, INTER, XOR, USGS-PRE          (Fig. 5.3)
+  hybrid/hybrid-vs-pure-times.csv         + HYB-XCX (named HYBRID-0.4 as in ex02)  (Ch. 7)
+  sampled/hy-s-vs-hy-times.csv            HYB-UCX-S, HYB-XCX-S, HYB-XCX, USGS-PRE  (Ch. 9)
 
-  python3 analysis/data_ex15_runtime_times.py --out figures/thesis/ex15_runtime_ch5
+  python3 analysis/data_ex10_runtime_times.py --out figures/paper/ex10_runtime_pure_cx
 '''
 import argparse
 import os
@@ -17,12 +17,12 @@ import pandas as pd
 
 from lib_hypervolume import infer_instance_class
 
-REGISTRY = 'results/approximations/ex15_runtime_ch5'
+REGISTRY = 'results/approximations/ex10_runtime_pure_cx'
 FIGURES = {
-    'ch5_pure_cx/pure-cx-vs-usgs-pre-times.csv': (['UNION', 'INTER', 'XOR', 'USGS-PRE'], {}),
-    'ch7_hybrid/hybrid-vs-pure-times.csv': (['UNION', 'INTER', 'XOR', 'USGS-PRE', 'HYB-XCX'],
+    'pure_cx/pure-cx-vs-usgs-pre-times.csv': (['UNION', 'INTER', 'XOR', 'USGS-PRE'], {}),
+    'hybrid/hybrid-vs-pure-times.csv': (['UNION', 'INTER', 'XOR', 'USGS-PRE', 'HYB-XCX'],
                                             {'HYB-XCX': 'HYBRID-0.4'}),
-    'ch9_sampled/hy-s-vs-hy-times.csv': (['HYB-UCX-S', 'HYB-XCX-S', 'HYB-XCX', 'USGS-PRE'], {}),
+    'sampled/hy-s-vs-hy-times.csv': (['HYB-UCX-S', 'HYB-XCX-S', 'HYB-XCX', 'USGS-PRE'], {}),
 }
 
 
@@ -44,7 +44,7 @@ def main():
     parser.add_argument('--out', required = True)
     args = parser.parse_args()
     times = load_times(args.registry)
-    assert len(times) == 5600 and times['cpu'].notna().all(), 'ex15 incomplete'
+    assert len(times) == 5600 and times['cpu'].notna().all(), 'ex10 incomplete'
     for rel, (configs, rename) in FIGURES.items():
         sub = times[times['algorithm'].isin(configs)].copy()
         sub['algorithm'] = sub['algorithm'].replace(rename)

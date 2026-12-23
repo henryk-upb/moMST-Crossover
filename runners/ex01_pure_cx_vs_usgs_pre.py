@@ -101,7 +101,7 @@ if __name__ == "__main__":
     instances = sorted((os.path.join(path_to_instances, f) for f in os.listdir(path_to_instances)),
                        key=lambda p: (int(p.rsplit("_", 1)[1].split(".")[0]), p))
     operators = CROSSOVER_OPERATORS + MUTATION_OPERATORS
-    repls = list(range(1, 11))  # 10 independent reps, as in the other ex0X designs
+    repls = list(range(1, 21))  # 20 repetitions
 
     reg = build_registry(REGISTRY_PATH, instances, operators, repls,
                           backend=JoblibRunnerBackend(ncores=os.cpu_count() - 1))

@@ -86,7 +86,7 @@ def hv_records(rows, registry, algo_col, reference, rename = None):
 
 def load(registry, algo_col, only = None, extra = None, extra_algo_col = 'config', rename = None, extra_new = False):
     """only: configurations to keep (default: all); relative HV and ranks are computed among these.
-    extra: second registry with further repetitions of the same configurations (e.g. ex10, repl 11 to 20);
+    extra: second registry with further repetitions of the same configurations (e.g. repl 11 to 20);
     its HV values are added (rename maps its names to those of the main registry), its CPU times are not,
     since it ran under other conditions.
     extra_new: also take configurations of the extra registry that the main registry does not have
@@ -455,7 +455,7 @@ def main():
     parser.add_argument('registry_path')
     parser.add_argument('--algo-col', default = 'operator')
     parser.add_argument('--prefix', default = None)
-    parser.add_argument('--out', default = None, help = 'default: figures/thesis/<registry name>')
+    parser.add_argument('--out', default = None, help = 'default: figures/paper/<registry name>')
     parser.add_argument('--thesis-dir', default = None, help = 'also copy these PDFs (names without prefix) there')
     parser.add_argument('--copy', default = '', help = 'comma-separated figure names to copy, e.g. runtime,rank-progress')
     parser.add_argument('--archive-dir', default = 'analysis_log')
@@ -478,7 +478,7 @@ def main():
     parser.add_argument('--rel-hv-ylim', type = float, nargs = 2, default = None,
                         help = 'same y-axis range for the rel-hv-progress panels of all classes, e.g. 70 100')
     parser.add_argument('--extra-registry', default = None,
-                        help = 'add the repetitions of a second registry to the HV figures (e.g. ex10, repl 11 to 20); '
+                        help = 'add the repetitions of a second registry to the HV figures (e.g. repl 11 to 20); '
                                'runtime figures keep only the main registry')
     parser.add_argument('--extra-algo-col', default = 'config')
     parser.add_argument('--extra-new', action = 'store_true',

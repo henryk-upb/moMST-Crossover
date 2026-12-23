@@ -192,7 +192,7 @@ def main():
     parser.add_argument('--max-gen', type = int, default = 20,
                         help = 'last generation shown in the diagrams (default: 20); the summary '
                                'and the CSVs always cover the full run')
-    parser.add_argument('--out', default = None, help = 'default: figures/thesis/<registry name>')
+    parser.add_argument('--out', default = None, help = 'default: figures/paper/<registry name>')
     parser.add_argument('--thesis-dir', default = None, help = 'also copy the PDFs into this directory')
     parser.add_argument('--prefix', default = None, help = 'file name prefix (default: registry name)')
     parser.add_argument('--archive-dir', default = 'analysis_log')

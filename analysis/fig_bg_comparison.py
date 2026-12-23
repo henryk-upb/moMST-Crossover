@@ -5,7 +5,7 @@ operators against UCX, XCX-S and HY-UCX-S. Reads the outputs of fig_progress_and
 (checkpoint-hv csv) and stats_wilcoxon_per_instance.py (tests csv, Holm over all 11 configurations),
 so the test results are exactly the archived ones.
 
-Writes to figures/thesis/ex09_bossek_grimme_comparison/readable/:
+Writes to figures/paper/ex09_bossek_grimme_comparison/readable/:
   * bg-rel-hv-progress-all:   mean relative HV over the generations, all 11 operators
                               (own operators solid, Bossek & Grimme dashed)
   * bg-rel-hv-progress-top:   the same for the six strongest operators only, zoomed in
@@ -30,7 +30,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from stats_render_wmw_table import render as render_table
 from lib_hypervolume import archive_generic_run
 
-BASE = 'figures/thesis/ex09_bossek_grimme_comparison'
+BASE = 'figures/paper/ex09_bossek_grimme_comparison'
 OUT = os.path.join(BASE, 'readable')
 CSV_HV = os.path.join(BASE, 'bg-comparison-checkpoint-hv.csv')
 CSV_TESTS = os.path.join(BASE, 'wmw', 'bg-comparison-wmw-tests.csv')
