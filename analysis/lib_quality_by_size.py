@@ -2,7 +2,7 @@
 '''
 Facet-Grid-Vergleich der Loesungsqualitaet (rohe oder relative Hypervolume),
 gefacettet ueber --facet-by: entweder Instanzgroesse n (Fig. 7, Bossek &
-Grimme 2017) oder Instanzklasse C1-C4 (z. B. wenn wie bei ex07 alle Instanzen
+Grimme 2017) oder Instanzklasse C1-C4 (z. B. wenn wie bei preliminary/ex07 alle Instanzen
 dieselbe Groesse haben, aber sich in der Klasse -- Kanten-Gewichtsverteilung
 etc. -- unterscheiden).
 
@@ -25,25 +25,25 @@ etc. -- unterscheiden).
     Instanzen gestuetzte Variante desselben Vergleichs.
 
 Algorithmus-Spalte(n) pro Registry: entweder global per --algo-col, oder pro
-Registry ueberschreibbar per "PFAD:SPALTE(N)" (z. B. weil ex05 die Spalte
-"crossover" nutzt, ex07 aber "operator" -- beide meinen fuer UNION/INTER/XOR
+Registry ueberschreibbar per "PFAD:SPALTE(N)" (z. B. weil preliminary/ex05 die Spalte
+"crossover" nutzt, preliminary/ex07 aber "operator" -- beide meinen fuer UNION/INTER/XOR
 dasselbe und sind so direkt kombinierbar).
 
 Nutzung:
   # eine Registry, gefacettet nach Groesse (default; waechst automatisch mit,
   # sobald weitere Instanzgroessen fuer denselben Runner vorliegen)
-  python analysis/lib_quality_by_size.py results/approximations/ex07 --algo-col operator
+  python analysis/lib_quality_by_size.py results/approximations/preliminary/ex07 --algo-col operator
 
   # gefacettet nach Instanzklasse (C1-C4) statt Groesse -- sinnvoll wenn wie
-  # bei ex07 alle Instanzen dieselbe Groesse haben; rohe HV bleibt erhalten,
+  # bei preliminary/ex07 alle Instanzen dieselbe Groesse haben; rohe HV bleibt erhalten,
   # aber jedes Panel vergleicht nur innerhalb EINER Instanz
-  python analysis/lib_quality_by_size.py results/approximations/ex07 \
+  python analysis/lib_quality_by_size.py results/approximations/preliminary/ex07 \
       --algo-col operator --facet-by class
 
   # zwei Registries mit unterschiedlichen Spaltennamen, gepoolt ueber alle
   # Instanzen je Facet-Wert
-  python analysis/lib_quality_by_size.py results/approximations/ex07 \
-      results/approximations/ex05:crossover \
+  python analysis/lib_quality_by_size.py results/approximations/preliminary/ex07 \
+      results/approximations/preliminary/ex05:crossover \
       --algo-col operator --pool-instances --log-scale
 '''
 
@@ -250,14 +250,14 @@ def main():
         description = __doc__, formatter_class = argparse.RawDescriptionHelpFormatter)
     parser.add_argument('registries', nargs = '+',
                          help = 'Ein oder mehrere Registry-Pfade, optional mit ":SPALTE(N)" '
-                                'ueberschrieben, z. B. results/approximations/ex05:crossover')
+                                'ueberschrieben, z. B. results/approximations/preliminary/ex05:crossover')
     parser.add_argument('--algo-col', default = 'operator',
                          help = "Default-Algorithmus-Spalte(n) (komma-getrennt) fuer Registries "
                                 "ohne eigene ':SPALTE'-Angabe (default: 'operator')")
     parser.add_argument('--facet-by', choices = ['size', 'class'], default = 'size',
                          help = "Wonach gefacettet wird: 'size' = Instanzgroesse n (Fig. 7, Bossek "
                                 "& Grimme 2017), 'class' = Instanzklasse C1-C4 -- z.B. sinnvoll wenn "
-                                "wie bei ex07 alle Instanzen dieselbe Groesse haben (default: size)")
+                                "wie bei preliminary/ex07 alle Instanzen dieselbe Groesse haben (default: size)")
     parser.add_argument('--pool-instances', action = 'store_true',
                          help = 'Statt einer repraesentativen Instanz je Facet-Wert alle Instanzen '
                                 'je Facet-Wert poolen (skalenunabhaengig via relative_pct statt roher HV)')

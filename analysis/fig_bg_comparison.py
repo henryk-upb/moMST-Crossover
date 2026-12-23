@@ -1,11 +1,11 @@
 #!/usr/bin/env python
 '''
-ex30: readable figures and WMW tables for the comparison of all Bossek & Grimme mutation
+ex09: readable figures and WMW tables for the comparison of all Bossek & Grimme mutation
 operators against UCX, XCX-S and HY-UCX-S. Reads the outputs of fig_progress_and_runtime.py
 (checkpoint-hv csv) and stats_wilcoxon_per_instance.py (tests csv, Holm over all 11 configurations),
 so the test results are exactly the archived ones.
 
-Writes to figures/thesis/ex30_bossek_grimme_comparison/readable/:
+Writes to figures/thesis/ex09_bossek_grimme_comparison/readable/:
   * bg-rel-hv-progress-all:   mean relative HV over the generations, all 11 operators
                               (own operators solid, Bossek & Grimme dashed)
   * bg-rel-hv-progress-top:   the same for the six strongest operators only, zoomed in
@@ -30,7 +30,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from stats_render_wmw_table import render as render_table
 from lib_hypervolume import archive_generic_run
 
-BASE = 'figures/thesis/ex30_bossek_grimme_comparison'
+BASE = 'figures/thesis/ex09_bossek_grimme_comparison'
 OUT = os.path.join(BASE, 'readable')
 CSV_HV = os.path.join(BASE, 'bg-comparison-checkpoint-hv.csv')
 CSV_TESTS = os.path.join(BASE, 'wmw', 'bg-comparison-wmw-tests.csv')
@@ -147,7 +147,7 @@ def main():
     global BASE, OUT, CSV_HV, CSV_TESTS
     import argparse
     ap = argparse.ArgumentParser()
-    ap.add_argument('--base', default = BASE, help = 'folder with bg-comparison-checkpoint-hv.csv and wmw/ (e.g. ex32)')
+    ap.add_argument('--base', default = BASE, help = 'folder with bg-comparison-checkpoint-hv.csv and wmw/ (e.g. ex06)')
     ap.add_argument('--archive-dir', default = 'analysis_log')
     args = ap.parse_args()
     BASE = args.base
@@ -178,7 +178,7 @@ def main():
         written += [path, render_table(path)]
     print('written:', *written, sep = '\n  ')
     entry = archive_generic_run(
-        args.archive_dir, 'ex30_bossek_grimme_comparison', 'readable_figures_tables',
+        args.archive_dir, 'ex09_bossek_grimme_comparison', 'readable_figures_tables',
         title = 'Bossek & Grimme vs. own operators: readable HV growth and WMW tables',
         note = 'rel. HV growth (all / top 6), WMW summary and per-instance table in two parts',
         copy_paths = written,

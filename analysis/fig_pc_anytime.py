@@ -1,13 +1,13 @@
 #!/usr/bin/env python
 '''
 Best p_crossover over the WHOLE run ("anytime" view) for a p_crossover sweep registry
-(e.g. ex17: exact XOR + USGS-PRE, p_crossover in {0.0, ..., 1.0}, all instances).
+(e.g. ex03: exact XOR + USGS-PRE, p_crossover in {0.0, ..., 1.0}, all instances).
 
 For every instance the reference point and the reference front are shared by all thesis
 experiments (data_reference_fronts.py). For every run the HV of each logged population (generations
 10, 20, ..., 100) is computed, and
   * relative HV = 100 * hv / HV of the non-dominated set of all solutions found by all
-                  configurations of ex10-ex25 over all generations and repetitions
+                  configurations of all thesis and preliminary runs over all generations and repetitions
   * rank        = rank among the p_crossover values of the block (instance, repl, generation)
                   (1 = highest HV)
 The anytime score of a run is its relative HV averaged over all checkpoints, i.e. the
@@ -23,7 +23,7 @@ Figures (compact thesis layout of fig_operators.py):
                         values tied with the best drawn as a thick segment
 
 Usage:
-  python analysis/fig_pc_anytime.py results/approximations/ex17_pc_sweep_exact_xor_all \\
+  python analysis/fig_pc_anytime.py results/approximations/ex03_pc_sweep \\
       --prefix pc-anytime-exact-xor-all --thesis-dir ../moMST-Crossover-LaTeX/figures --note "..."
 '''
 

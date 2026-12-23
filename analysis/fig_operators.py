@@ -14,7 +14,7 @@ panels, so they line up when placed next to each other. One instance per class i
 used (chosen like analyze_all.py --per-class --seed, or given via --instances).
 
 Usage:
-  python analysis/fig_operators.py results/approximations/ex10_pure_cx_vs_usgs_pre \\
+  python analysis/fig_operators.py results/approximations/ex01_pure_cx_vs_usgs_pre \\
       --seed 1 --thesis-dir ../moMST-Crossover-LaTeX/figures --prefix pure-cx-vs-usgs-pre
 '''
 
@@ -45,19 +45,19 @@ DISPLAY_NAMES = {'UNION': 'UCX', 'INTER': 'ICX', 'XOR': 'XCX',
                  'HYB-UCX-S': 'HY-UCX-S$_{0.4}$', 'HYB-ICX-S': 'HY-ICX-S$_{0.4}$', 'HYB-XCX-S': 'HY-XCX-S$_{0.4}$',
                  'HYB-XCX-DECAY': 'HY-XCX$_{\\mathrm{dec}}$', 'HYB-UCX-S-DECAY': 'HY-UCX-S$_{\\mathrm{dec}}$',
                  'HYB-XCX-S-DECAY': 'HY-XCX-S$_{\\mathrm{dec}}$',
-                 # ex38: p_c schedule taken from the ex24 sweep (best p_c per 10 generations and class)
+                 # preliminary/ex38: p_c schedule taken from the preliminary/ex24 sweep (best p_c per 10 generations and class)
                  'HYB-UCX-S-ORACLE': 'HY-UCX-S$_{\\mathrm{oracle}}$',
-                 # adaptive p_c (ex25): survivor counts (NSGA-IIa) / survivors per produced offspring
+                 # adaptive p_c (preliminary/ex25): survivor counts (NSGA-IIa) / survivors per produced offspring
                  'HYB-XCX-ADAPT': 'HY-XCX$_{\\mathrm{ad}}$', 'HYB-UCX-S-ADAPT': 'HY-UCX-S$_{\\mathrm{ad}}$',
                  'HYB-XCX-S-ADAPT': 'HY-XCX-S$_{\\mathrm{ad}}$',
                  'HYB-XCX-ADAPT-R': 'HY-XCX$_{\\mathrm{ad,r}}$', 'HYB-UCX-S-ADAPT-R': 'HY-UCX-S$_{\\mathrm{ad,r}}$',
                  'HYB-XCX-S-ADAPT-R': 'HY-XCX-S$_{\\mathrm{ad,r}}$',
-                 # ex27: XCX with the symmetric difference inserted first
+                 # preliminary/ex27: XCX with the symmetric difference inserted first
                  'XOR-R': 'XCX-R', 'HYB-XOR-R': 'HY-XCX-R$_{0.4}$',
-                 # ex28: sampled CX with sigma = 100 instead of n/2 = 50
+                 # preliminary/ex28: sampled CX with sigma = 100 instead of n/2 = 50
                  'UNION-S100': 'UCX-S$^{100}$', 'INTER-S100': 'ICX-S$^{100}$', 'XOR-S100': 'XCX-S$^{100}$',
                  'HYB-UCX-S100': 'HY-UCX-S$^{100}_{0.4}$', 'HYB-XCX-S100': 'HY-XCX-S$^{100}_{0.4}$',
-                 # ex29: sampled CX with sigma drawn from {1, ..., 100} per call
+                 # preliminary/ex29: sampled CX with sigma drawn from {1, ..., 100} per call
                  'UNION-SR': 'UCX-S$^{r}$', 'INTER-SR': 'ICX-S$^{r}$', 'XOR-SR': 'XCX-S$^{r}$',
                  'HYB-UCX-SR': 'HY-UCX-S$^{r}_{0.4}$', 'HYB-XCX-SR': 'HY-XCX-S$^{r}_{0.4}$'}
 
@@ -66,7 +66,7 @@ def display_name(name):
     return DISPLAY_NAMES.get(name, name)
 PALETTE = ['#2a78d6', '#eb6834', '#1baf7a', '#4a3aa7', '#eda100']  # 5th slot (yellow) validated with the dataviz palette checker
 MARKERS = ['o', 's', '^', 'D', 'v', 'X']
-# only used when more than six groups are shown at once (e.g. ex30 with 11 operators), so that no
+# only used when more than six groups are shown at once (e.g. ex09 with 11 operators), so that no
 # colour or marker repeats; figures with up to six groups keep their colours
 EXTRA_PALETTE = ['#c2185b', '#6d4c41', '#00838f', '#9e9d24', '#0b0b0b', '#7cb342']
 EXTRA_MARKERS = ['P', '<', '>', 'h', '*', 'p']

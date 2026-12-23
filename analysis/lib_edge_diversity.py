@@ -20,12 +20,12 @@ over ALL instances x repls of the class):
 Plus edge-diversity-summary.csv / .md with the numbers per class and operator.
 
 Usage:
-  python analysis/lib_edge_diversity.py results/approximations/ex11_edge_diversity_pure_cx \\
+  python analysis/lib_edge_diversity.py results/approximations/preliminary/ex11_edge_diversity_pure_cx \\
       --note "..." [--thesis-dir ../moMST-Crossover-LaTeX/figures]
 
   # joint diagram: pure CX + USGS-PRE reference
-  python analysis/lib_edge_diversity.py results/approximations/ex11_edge_diversity_pure_cx \\
-      results/approximations/ex11_edge_diversity_usgs_pre --label ex11_edge_diversity_cx_vs_usgs_pre
+  python analysis/lib_edge_diversity.py results/approximations/preliminary/ex11_edge_diversity_pure_cx \\
+      results/approximations/preliminary/ex11_edge_diversity_usgs_pre --label preliminary/ex11_edge_diversity_cx_vs_usgs_pre
 '''
 
 import argparse

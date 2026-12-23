@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 '''
 Progress over the generations and runtime of several configurations on ALL instances of a
-registry (e.g. ex19: UNION, INTER, XOR, USGS-PRE, HYBRID-0.4), in the compact thesis layout of
+registry (e.g. ex02: UNION, INTER, XOR, USGS-PRE, HYBRID-0.4), in the compact thesis layout of
 fig_operators.py (one panel per class).
 
 Per instance, the reference point and the reference front are shared by all thesis experiments
@@ -25,7 +25,7 @@ Figures:
                        (bars: quartiles)
 
 Usage:
-  python analysis/fig_progress_and_runtime.py results/approximations/ex19_hybrid_vs_pure_runtime \\
+  python analysis/fig_progress_and_runtime.py results/approximations/ex02_hybrid_vs_pure \\
       --prefix hybrid-vs-pure --note "..."
 '''
 
@@ -86,11 +86,11 @@ def hv_records(rows, registry, algo_col, reference, rename = None):
 
 def load(registry, algo_col, only = None, extra = None, extra_algo_col = 'config', rename = None, extra_new = False):
     """only: configurations to keep (default: all); relative HV and ranks are computed among these.
-    extra: second registry with further repetitions of the same configurations (e.g. ex26, repl 11 to 20);
+    extra: second registry with further repetitions of the same configurations (e.g. ex10, repl 11 to 20);
     its HV values are added (rename maps its names to those of the main registry), its CPU times are not,
     since it ran under other conditions.
     extra_new: also take configurations of the extra registry that the main registry does not have
-    (e.g. ex36: HYB-XCX over 1000 generations next to ex32); HV figures only, no CPU times."""
+    (e.g. ex07: HYB-XCX over 1000 generations next to ex06); HV figures only, no CPU times."""
     rows = read_params(os.path.join(registry, 'design.csv'))
     if only:
         rows = [r for r in rows if r[algo_col] in only]
@@ -303,7 +303,7 @@ def runtime_panels(times, out_base):
     ax.set_xticks(range(1, len(order) + 1))
     ax.set_xticklabels([a.replace('HYBRID-0.4', 'HYBRID\n0.4').replace('USGS-PRE', 'USGS-\nPRE') for a in order],
                        fontsize = FONT - 1.5, linespacing = 1.0)
-    if len(order) > 6:   # many configurations (e.g. ex30): rotated one-line names, otherwise they overlap
+    if len(order) > 6:   # many configurations (e.g. ex09): rotated one-line names, otherwise they overlap
         ax.set_xticklabels([display_name(a) for a in order], fontsize = FONT - 1.5)
         plt.setp(ax.get_xticklabels(), rotation = 45, ha = 'right', rotation_mode = 'anchor')
     ax.set_ylim(0, top * 1.22)
@@ -337,7 +337,7 @@ def runtime_wide(times, out_base, table_font = None, display_width_pt = None, te
         order = ['USGS-PRE'] + [a for a in order if a != 'USGS-PRE']
     plt.rcParams.update({'font.size': FONT, 'axes.labelsize': FONT, 'xtick.labelsize': FONT - 1,
                          'ytick.labelsize': FONT - 1, 'axes.linewidth': 0.6})
-    # wider for many configurations (e.g. 11 in ex30), so the table columns below keep their names
+    # wider for many configurations (e.g. 11 in ex09), so the table columns below keep their names
     fig, ax = plt.subplots(figsize = (max(5.0, 0.62 * len(order)), 3.1))
     data = [times[times['algorithm'] == a]['cpu'].values for a in order]
     bp = ax.boxplot(data, widths = 0.5, patch_artist = True, showfliers = False)
@@ -478,7 +478,7 @@ def main():
     parser.add_argument('--rel-hv-ylim', type = float, nargs = 2, default = None,
                         help = 'same y-axis range for the rel-hv-progress panels of all classes, e.g. 70 100')
     parser.add_argument('--extra-registry', default = None,
-                        help = 'add the repetitions of a second registry to the HV figures (e.g. ex26, repl 11 to 20); '
+                        help = 'add the repetitions of a second registry to the HV figures (e.g. ex10, repl 11 to 20); '
                                'runtime figures keep only the main registry')
     parser.add_argument('--extra-algo-col', default = 'config')
     parser.add_argument('--extra-new', action = 'store_true',

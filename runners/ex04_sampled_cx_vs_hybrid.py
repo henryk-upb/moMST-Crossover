@@ -17,26 +17,24 @@ from Experiments.Backend import JoblibRunnerBackend, SequentialRunnerBackend
 from Graph.Graph import Graph
 from EA.Algorithms import NSGA2
 from common_crossover import setup_initializer, setup_crossover, objective_fun
-from common_mutation import setup_mutator as setup_mutator_by_name
+from common_mutation import setup_mutator
 import common_hybrid as hybrid_setup
 
 '''
-HYBRIDS WITH SAMPLED CROSSOVER
+SAMPLED CROSSOVER VS. USGS-PRE VS. HYBRID
 
-Each sampled crossover operator (UCX-S, ICX-S, XCX-S; registry names UNION-S,
-INTER-S, XOR-S in common_crossover.setup_crossover, sigma = n/2)
-combined with USGS-PRE in Mode 1 ("either/or") with p_crossover = 0.4, on all
-40 instances (C1-C4, 10 each) with 10 repetitions and the same seeds as
-ex10/ex17/ex19. References in the same registry:
-  * HYB-XCX:  exact XCX + USGS-PRE, p_crossover = 0.4 (identical to ex17/ex19)
-  * USGS-PRE: pure mutation (identical to ex10/ex19)
-
-Every job additionally writes the CPU time of the optimisation (cpu_time.csv).
+Compares, on all 40 instances (C1-C4, 10 each) with 10 repetitions and the
+same seeds as ex01/ex03:
+  * UNION-S, INTER-S, XOR-S: pure sampled crossover (candidate pool = the
+    exact operator's pool plus sigma = n/2 randomly sampled edges)
+  * USGS-PRE:   pure mutation (identical to the USGS-PRE runs of ex01)
+  * HYBRID-0.4: exact XOR + USGS-PRE, Mode 1 ("either/or") with
+    p_crossover = 0.4 (identical to the p_crossover = 0.4 runs of ex03)
 '''
 
-REGISTRY_PATH = "results/approximations/ex20_sampled_hybrids"
-SAMPLED_HYBRIDS = {"HYB-UCX-S": "UNION-S", "HYB-ICX-S": "INTER-S", "HYB-XCX-S": "XOR-S"}
-CONFIGS = list(SAMPLED_HYBRIDS) + ["HYB-XCX", "USGS-PRE"]
+REGISTRY_PATH = "results/approximations/ex04_sampled_cx_vs_hybrid"
+CROSSOVER_OPERATORS = ["UNION-S", "INTER-S", "XOR-S"]
+OPERATORS = CROSSOVER_OPERATORS + ["USGS-PRE", "HYBRID-0.4"]
 HYBRID_PC = 0.4
 MU = 100
 LAMBDAA = 100
@@ -51,10 +49,10 @@ def make_runner(registry_path, max_gens=None):
 
     def run_experiment(jobid, params):
         path_to_instance = params["instance"]
-        config = params["config"]
+        operator = params["operator"]
         repl = int(params["repl"])
 
-        # --- common random numbers: same seed for repl=k across all configurations (as ex10/ex17/ex19) ---
+        # --- common random numbers: same seed for repl=k across all operators (as ex01/ex03) ---
         random.seed(repl)
         seed = random.randint(1, 1_000_000)
         random.seed(seed)
@@ -65,16 +63,17 @@ def make_runner(registry_path, max_gens=None):
         gens = max_gens if max_gens is not None else GENS
         max_evals = MU + LAMBDAA * gens
 
-        if config in SAMPLED_HYBRIDS:
-            algo_kwargs = dict(crossover=setup_crossover(graph, SAMPLED_HYBRIDS[config], n),
-                               mutator=hybrid_setup.setup_mutator(graph, n), p_crossover=HYBRID_PC)
-        elif config == "HYB-XCX":
+        # "XOR" (exact XCX, identical to ex01) was added later with extend_registry.py, so that the
+        # sampled operators can be compared with their exact counterpart in the same registry
+        if operator in CROSSOVER_OPERATORS or operator == "XOR":
+            algo_kwargs = dict(crossover=setup_crossover(graph, operator, n), mutator=None)
+        elif operator == "USGS-PRE":
+            algo_kwargs = dict(crossover=None, mutator=setup_mutator(graph, operator, n))
+        elif operator == "HYBRID-0.4":
             algo_kwargs = dict(crossover=hybrid_setup.setup_crossover(graph, n),
                                mutator=hybrid_setup.setup_mutator(graph, n), p_crossover=HYBRID_PC)
-        elif config == "USGS-PRE":
-            algo_kwargs = dict(crossover=None, mutator=setup_mutator_by_name(graph, "USGS-PRE", n))
         else:
-            raise ValueError(f"unknown configuration {config}")
+            raise ValueError(f"unknown operator {operator}")
 
         algorithm = NSGA2(
             mu=MU,
@@ -86,25 +85,21 @@ def make_runner(registry_path, max_gens=None):
             **algo_kwargs)
 
         start_time = time.time()
-        start_cpu = time.process_time()
         algorithm.run()
-        cpu_time = time.process_time() - start_cpu
         total_time = time.time() - start_time
 
         out_path = os.path.join(registry_path, "experiments", str(jobid))
         os.makedirs(out_path, exist_ok=True)
         algorithm.write_result(out_path, total_time)
-        with open(os.path.join(out_path, "cpu_time.csv"), "w") as f:
-            f.write(f"{cpu_time}\n")
 
-        return {"runtime": total_time, "cpu_time": cpu_time}
+        return {"runtime": total_time}
 
     return run_experiment
 
 
-def build_registry(registry_path, instances, configs, repls, backend=None):
+def build_registry(registry_path, instances, operators, repls, backend=None):
     reg = Registry(path=registry_path, overwrite=True, backend=backend or SequentialRunnerBackend())
-    reg.add_jobs(instance=instances, config=configs, repl=repls)
+    reg.add_jobs(instance=instances, operator=operators, repl=repls)
     return reg
 
 
@@ -114,7 +109,7 @@ if __name__ == "__main__":
                        key=lambda p: (int(p.rsplit("_", 1)[1].split(".")[0]), p))
     repls = list(range(1, 11))
 
-    reg = build_registry(REGISTRY_PATH, instances, CONFIGS, repls,
+    reg = build_registry(REGISTRY_PATH, instances, OPERATORS, repls,
                          backend=JoblibRunnerBackend(ncores=os.cpu_count() - 1))
     print(reg)
 

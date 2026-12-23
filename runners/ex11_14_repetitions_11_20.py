@@ -2,30 +2,30 @@
 '''
 EX39-EX42: REPETITIONS 11-20 FOR THE REMAINING THESIS EXPERIMENTS (2026-12-09)
 
-ex26 already adds repetitions 11-20 for every configuration of Ch. 5, 7 and 9 (ex10, ex18, ex19,
-ex20). This runner adds repetitions 11-20 for the remaining thesis experiments, with exactly the
+ex10 already adds repetitions 11-20 for every configuration of Ch. 5, 7 and 9 (ex01, ex04, ex02,
+ex05). This runner adds repetitions 11-20 for the remaining thesis experiments, with exactly the
 setup of the original runners (same make_runner, same seed rule repl = k -> same seed for all
 configurations). Each one goes into a NEW registry, so repetitions 1-10 stay untouched
 (Registry(overwrite=True) would delete an existing folder):
 
-  pc_sweep     ex39_pc_sweep_exact_xor_all_r11_20   as ex17 (p_c sweep, XCX + USGS-PRE), 4400 jobs
-  bg           ex40_bossek_grimme_comparison_r11_20 as ex30 (B&G mutators vs ours),      4400 jobs
-  long         ex41_long_run_all_instances_r11_20   as ex32 (1000 gens, sampled hybrids, USGS-PRE), 1200 jobs
-  long_hy_xcx  ex42_long_run_hy_xcx_r11_20          as ex36 (1000 gens, HYB-XCX),                   400 jobs
+  pc_sweep     ex11_pc_sweep_r11_20   as ex03 (p_c sweep, XCX + USGS-PRE), 4400 jobs
+  bg           ex12_bossek_grimme_comparison_r11_20 as ex09 (B&G mutators vs ours),      4400 jobs
+  long         ex13_long_run_all_instances_r11_20   as ex06 (1000 gens, sampled hybrids, USGS-PRE), 1200 jobs
+  long_hy_xcx  ex14_long_run_hy_xcx_r11_20          as ex07 (1000 gens, HYB-XCX),                   400 jobs
 
 Merge with analysis/data_merge_registries.py afterwards.
 
-  python runners/ex39_42_repetitions_11_20.py pc_sweep [--smoke]
-  python runners/ex39_42_repetitions_11_20.py bg       [--smoke]
-  python runners/ex39_42_repetitions_11_20.py long     [--smoke]
-  python runners/ex39_42_repetitions_11_20.py long_hy_xcx [--smoke]
+  python runners/ex11_14_repetitions_11_20.py pc_sweep [--smoke]
+  python runners/ex11_14_repetitions_11_20.py bg       [--smoke]
+  python runners/ex11_14_repetitions_11_20.py long     [--smoke]
+  python runners/ex11_14_repetitions_11_20.py long_hy_xcx [--smoke]
 
 --smoke: 2 generations, 1 instance, 2 repetitions, into results/smoke/<registry> (for a quick check).
 
-  python runners/ex39_42_repetitions_11_20.py check
+  python runners/ex11_14_repetitions_11_20.py check
 
 --check / check: reproducibility test before the new repetitions. Re-runs one original job (repetition 1,
-first instance) of ex17, ex30, ex32 and ex36 with the current code and compares pf.csv and
+first instance) of ex03, ex09, ex06 and ex07 with the current code and compares pf.csv and
 trajectory.csv with the stored files. Identical files = the current code still produces exactly the
 runs of repetitions 1-10, so repetitions 11-20 are comparable.
 '''
@@ -41,28 +41,28 @@ sys.path[:0] = [ROOT, os.path.join(ROOT, "external", "expyrimenter")]
 from Experiments.Backend import JoblibRunnerBackend
 
 import common_hybrid as pcs
-import ex30_bossek_grimme_comparison as bg
-import ex20_sampled_hybrids as ex20
-import ex32_long_run_all_instances as ex32
-import ex36_long_run_hy_xcx as ex36
+import ex09_bossek_grimme_comparison as bg
+import ex05_sampled_hybrids as ex05
+import ex06_long_run_all_instances as ex06
+import ex07_long_run_hy_xcx as ex07
 
 REPLS = list(range(11, 21))
 
 EXPERIMENTS = {
     # name: (registry, build_registry, make_runner, configs, gens, batchsize factor)
-    "pc_sweep":    ("ex39_pc_sweep_exact_xor_all_r11_20", pcs.build_registry, pcs.make_runner, pcs.PC_VALUES, None, 3),
-    "bg":          ("ex40_bossek_grimme_comparison_r11_20", bg.build_registry, bg.make_runner, bg.CONFIGS, None, 3),
-    "long":        ("ex41_long_run_all_instances_r11_20", ex20.build_registry, ex20.make_runner, ex32.CONFIGS, ex32.GENS, 1),
-    "long_hy_xcx": ("ex42_long_run_hy_xcx_r11_20", ex20.build_registry, ex20.make_runner, ex36.CONFIGS, ex36.GENS, 1),
+    "pc_sweep":    ("ex11_pc_sweep_r11_20", pcs.build_registry, pcs.make_runner, pcs.PC_VALUES, None, 3),
+    "bg":          ("ex12_bossek_grimme_comparison_r11_20", bg.build_registry, bg.make_runner, bg.CONFIGS, None, 3),
+    "long":        ("ex13_long_run_all_instances_r11_20", ex05.build_registry, ex05.make_runner, ex06.CONFIGS, ex06.GENS, 1),
+    "long_hy_xcx": ("ex14_long_run_hy_xcx_r11_20", ex05.build_registry, ex05.make_runner, ex07.CONFIGS, ex07.GENS, 1),
 }
 
 
 # original registry and the configuration of the job re-run by check()
 CHECK = {
-    "pc_sweep":    ("ex17_pc_sweep_exact_xor_all", "p_crossover", "0.4"),
-    "bg":          ("ex30_bossek_grimme_comparison", "config", "HYB-UCX-S"),
-    "long":        ("ex32_long_run_all_instances", "config", "HYB-UCX-S"),
-    "long_hy_xcx": ("ex36_long_run_hy_xcx", "config", "HYB-XCX"),
+    "pc_sweep":    ("ex03_pc_sweep", "p_crossover", "0.4"),
+    "bg":          ("ex09_bossek_grimme_comparison", "config", "HYB-UCX-S"),
+    "long":        ("ex06_long_run_all_instances", "config", "HYB-UCX-S"),
+    "long_hy_xcx": ("ex07_long_run_hy_xcx", "config", "HYB-XCX"),
 }
 
 

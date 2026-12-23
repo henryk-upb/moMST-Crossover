@@ -33,7 +33,7 @@ Outputs (in --out, default figures/thesis/<registry>/):
                             copies this file, the chapter wraps it in its own table environment
 
 Usage:
-  python analysis/stats_wilcoxon_per_instance.py results/approximations/ex10_pure_cx_vs_usgs_pre \\
+  python analysis/stats_wilcoxon_per_instance.py results/approximations/ex01_pure_cx_vs_usgs_pre \\
       --order UNION INTER XOR USGS-PRE --prefix pure-cx-vs-usgs-pre --thesis-dir ../moMST-Crossover-LaTeX/tables
 '''
 
@@ -263,7 +263,7 @@ def main():
     ap.add_argument('--note', default = '')
     ap.add_argument('--extra-registry', default = None,
                     help = 'registry mode: second registry with further repetitions of the same configurations '
-                           '(e.g. ex26: repetitions 11-20); its runs are added to those of the main registry')
+                           '(e.g. ex10: repetitions 11-20); its runs are added to those of the main registry')
     ap.add_argument('--extra-algo-col', default = 'config', help = 'design.csv column of the extra registry')
     ap.add_argument('--rename', nargs = '+', default = [],
                     help = 'OLD=NEW: rename configurations after loading (applied to both registries), '

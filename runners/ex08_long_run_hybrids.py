@@ -12,13 +12,13 @@ sys.path[:0] = [ROOT, os.path.join(ROOT, "external", "expyrimenter")]
 sys.path.insert(0, os.path.join(ROOT, "analysis"))
 from Experiments.Backend import JoblibRunnerBackend
 
-import ex20_sampled_hybrids as ex20
+import ex05_sampled_hybrids as ex05
 from fig_operators import choose_instances
 
 '''
 LONG RUNS: 1000 GENERATIONS
 
-Same configurations, operators and seeds as ex20 (ex20_sampled_hybrids.py), but
+Same configurations, operators and seeds as ex05 (ex05_sampled_hybrids.py), but
 with a budget of 1000 instead of 100 generations (mu + lambda * 1000 = 100,100 evaluations):
   * HYB-UCX-S, HYB-XCX-S: sampled UCX-S / XCX-S + USGS-PRE, either/or, p_crossover = 0.4
   * HYB-XCX:              exact XCX + USGS-PRE, p_crossover = 0.4
@@ -28,7 +28,7 @@ representatives of the single-instance thesis figures), 10 repetitions. Every jo
 writes the CPU time (cpu_time.csv).
 '''
 
-REGISTRY_PATH = "results/approximations/ex23_long_run_hybrids"
+REGISTRY_PATH = "results/approximations/ex08_long_run_hybrids"
 CONFIGS = ["HYB-UCX-S", "HYB-XCX-S", "HYB-XCX", "USGS-PRE"]
 GENS = 1000
 SEED = 1
@@ -40,11 +40,11 @@ if __name__ == "__main__":
     instances = sorted(choose_instances(all_instances, SEED).values())
     repls = list(range(1, 11))
 
-    reg = ex20.build_registry(REGISTRY_PATH, instances, CONFIGS, repls,
+    reg = ex05.build_registry(REGISTRY_PATH, instances, CONFIGS, repls,
                               backend=JoblibRunnerBackend(ncores=os.cpu_count() - 1))
     print(reg)
 
-    runner = ex20.make_runner(REGISTRY_PATH, max_gens=GENS)
+    runner = ex05.make_runner(REGISTRY_PATH, max_gens=GENS)
     reg.run(runner, batchsize=os.cpu_count() - 1)
 
     print(reg)

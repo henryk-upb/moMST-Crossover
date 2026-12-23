@@ -8,8 +8,8 @@ Input: the <prefix>-times.csv written by fig_progress_and_runtime.py
 (columns class, instance, repl, algorithm, wall, cpu).
 
 Usage:
-  python analysis/fig_runtime_by_class.py figures/thesis/ex20_sampled_hybrids/hy-s-vs-hy-usgs-times.csv \
-      --experiment ex20_sampled_hybrids --prefix hy-s-vs-hy-usgs \
+  python analysis/fig_runtime_by_class.py figures/thesis/ex05_sampled_hybrids/hy-s-vs-hy-usgs-times.csv \
+      --experiment ex05_sampled_hybrids --prefix hy-s-vs-hy-usgs \
       --thesis-dir ../moMST-Crossover-LaTeX/figures
 '''
 

@@ -43,19 +43,19 @@ separate registries with different design.csv schemas ("crossover" vs.
 "mutator" column), this runner puts all operators into a single "operator"
 column of ONE registry, directly comparable side by side (same instances,
 same common-random-number seeds per repl) via a single
-    analysis/lib_hypervolume.py results/approximations/ex07 --algo-col operator
+    analysis/lib_hypervolume.py results/approximations/preliminary/ex07 --algo-col operator
 call across all of them at once. Three modes:
-  * CROSSOVER_OPERATORS: pure crossover-only run (no mutator), like ex05.
-  * MUTATION_OPERATORS: pure mutation-only run (no crossover), like ex04.
+  * CROSSOVER_OPERATORS: pure crossover-only run (no mutator), like preliminary/ex05.
+  * MUTATION_OPERATORS: pure mutation-only run (no crossover), like preliminary/ex04.
   * HYBRID_OPERATORS: crossover AND mutator together, governed by NSGA2's
     p_crossover (see EA/Algorithms.py), like crossover_mutation_runner_
     expyrimenter.py -- one hybrid per crossover type x mutator (e.g.
     "UNION+USGS-PRE").
 
 Mutation operators are restricted to USGS-PRE (both for MUTATION_OPERATORS
-and as hybrid partner): ex06's cross-instance analysis found USGS-F/USGS-PRE
+and as hybrid partner): preliminary/ex06's cross-instance analysis found USGS-F/USGS-PRE
 to consistently outperform SGS/IF-G/IF-L, so the older operators are no
-longer run; a follow-up comparison (2026-08-22 full report, ex07 n=50) found
+longer run; a follow-up comparison (2026-08-22 full report, preliminary/ex07 n=50) found
 USGS-PRE to be consistently faster than USGS-F (pre-sorted edge lists avoid
 the O(log m) per-call re-sort) and at least as good on HV/Epsilon when paired
 with a crossover, so USGS-F was dropped too.
@@ -72,7 +72,7 @@ that gap. XOR-A/XOR-P remain defined in EA/Operators.py and reachable via
 setup_crossover() if ever needed again, just not run by default.
 '''
 
-REGISTRY_PATH = "results/approximations/ex07"
+REGISTRY_PATH = "results/approximations/preliminary/ex07"
 
 CROSSOVER_OPERATORS = ["UNION", "INTER", "XOR", "UNION-I", "INTER-I", "XOR-P-I", "XOR-A-I"]
 MUTATION_OPERATORS = ["USGS-PRE"]

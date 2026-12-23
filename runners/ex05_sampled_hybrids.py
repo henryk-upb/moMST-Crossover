@@ -1,5 +1,4 @@
 #!/usr/bin/env python
-import math
 import os
 import random
 import sys
@@ -7,6 +6,9 @@ import time
 
 import pandas as pd
 
+# expyrimenter is a git submodule under external/expyrimenter/ (see
+# .gitmodules) -- it is its own top-level "Experiments" package, so it
+# needs its own sys.path entry rather than living at the repo root.
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # repository root
 sys.path[:0] = [ROOT, os.path.join(ROOT, "external", "expyrimenter")]
 from Experiments.Registry import Registry
@@ -14,64 +16,45 @@ from Experiments.Backend import JoblibRunnerBackend, SequentialRunnerBackend
 
 from Graph.Graph import Graph
 from EA.Algorithms import NSGA2
-from EA.Operators import RandomWalkMutator, EdgeExchangeMutator, USGMutator
-from EA.utils.EdgeSampler import EdgeSamplerUniform
 from common_crossover import setup_initializer, setup_crossover, objective_fun
 from common_mutation import setup_mutator as setup_mutator_by_name
 import common_hybrid as hybrid_setup
 
 '''
-ex30: ALL MUTATION OPERATORS OF BOSSEK & GRIMME VS. OUR OPERATORS
+HYBRIDS WITH SAMPLED CROSSOVER
 
-Mutation operators from the Bossek & Grimme library (EA/Operators.py), with the parameter
-settings of their GECCO'24 runner (experimentsBossek/ex04_runner.py): sigma = ceil(log(n)^2),
-except IF-G (sigma = 2n) and IF-L (log^2(n) nodes, linear edge sigma):
-  * EX:       classic one-edge exchange (k = 1, uniform edge sampling)
-  * RW:       random walk mutation (sigma = log^2(n) added edges, Broder walk)
-  * SGS:      scalarised sub-graph mutation (simplified version)
-  * USGS:     unconnected sub-graph mutation (no edge filtering)
-  * USGS-F:   USGS with edge filtering
-  * USGS-PRE: USGS with pre-sorted edge lists
-  * IF-G:     insertion-first global
-  * IF-L:     insertion-first local
-Our operators:
-  * UCX:       pure union crossover (exact, registry name UNION)
-  * XCX-S:     sampled XOR crossover (sigma = n/2, registry name XOR-S)
-  * HYB-UCX-S: UCX-S + USGS-PRE, p_crossover = 0.4 (identical setup to ex20)
+Each sampled crossover operator (UCX-S, ICX-S, XCX-S; registry names UNION-S,
+INTER-S, XOR-S in common_crossover.setup_crossover, sigma = n/2)
+combined with USGS-PRE in Mode 1 ("either/or") with p_crossover = 0.4, on all
+40 instances (C1-C4, 10 each) with 10 repetitions and the same seeds as
+ex01/ex03/ex02. References in the same registry:
+  * HYB-XCX:  exact XCX + USGS-PRE, p_crossover = 0.4 (identical to ex03/ex02)
+  * USGS-PRE: pure mutation (identical to ex01/ex02)
 
-All 40 instances (n = 100, C1-C4), 10 repetitions, 100 generations, mu = lambda = 100,
-same seed rule as ex10 to ex29. Every job writes its CPU time (cpu_time.csv).
+Every job additionally writes the CPU time of the optimisation (cpu_time.csv).
 '''
 
-REGISTRY_PATH = "results/approximations/ex30_bossek_grimme_comparison"
-BG_MUTATORS = ["EX", "RW", "SGS", "USGS", "USGS-F", "USGS-PRE", "IF-G", "IF-L"]
-OURS = ["UCX", "XCX-S", "HYB-UCX-S"]
-CONFIGS = BG_MUTATORS + OURS
+REGISTRY_PATH = "results/approximations/ex05_sampled_hybrids"
+SAMPLED_HYBRIDS = {"HYB-UCX-S": "UNION-S", "HYB-ICX-S": "INTER-S", "HYB-XCX-S": "XOR-S"}
+CONFIGS = list(SAMPLED_HYBRIDS) + ["HYB-XCX", "USGS-PRE"]
 HYBRID_PC = 0.4
 MU = 100
 LAMBDAA = 100
 GENS = 100
 
 
-def setup_bg_mutator(graph, name, n):
-    sigma = math.ceil(math.log(n) * math.log(n))
-    if name == "EX":
-        obj = EdgeExchangeMutator(EdgeSamplerUniform(graph.get_edges()), k = 1)
-    elif name == "RW":
-        obj = RandomWalkMutator(graph, sigma = sigma)
-    elif name == "USGS":
-        obj = USGMutator(graph, sigma = sigma, filter_edges = False)
-    else:  # SGS, USGS-F, USGS-PRE, IF-G, IF-L as in ex04_runner.py
-        return setup_mutator_by_name(graph, name, n)
-    return lambda x: obj.create(x)
-
-
 def make_runner(registry_path, max_gens=None):
+    """
+    Builds the runner function expyrimenter calls as runner(jobid, params).
+    max_gens overrides the generation budget for quick smoke tests.
+    """
+
     def run_experiment(jobid, params):
         path_to_instance = params["instance"]
         config = params["config"]
         repl = int(params["repl"])
 
+        # --- common random numbers: same seed for repl=k across all configurations (as ex01/ex03/ex02) ---
         random.seed(repl)
         seed = random.randint(1, 1_000_000)
         random.seed(seed)
@@ -82,15 +65,14 @@ def make_runner(registry_path, max_gens=None):
         gens = max_gens if max_gens is not None else GENS
         max_evals = MU + LAMBDAA * gens
 
-        if config in BG_MUTATORS:
-            algo_kwargs = dict(crossover=None, mutator=setup_bg_mutator(graph, config, n))
-        elif config == "UCX":
-            algo_kwargs = dict(crossover=setup_crossover(graph, "UNION", n), mutator=None)
-        elif config == "XCX-S":
-            algo_kwargs = dict(crossover=setup_crossover(graph, "XOR-S", n), mutator=None)
-        elif config == "HYB-UCX-S":
-            algo_kwargs = dict(crossover=setup_crossover(graph, "UNION-S", n),
+        if config in SAMPLED_HYBRIDS:
+            algo_kwargs = dict(crossover=setup_crossover(graph, SAMPLED_HYBRIDS[config], n),
                                mutator=hybrid_setup.setup_mutator(graph, n), p_crossover=HYBRID_PC)
+        elif config == "HYB-XCX":
+            algo_kwargs = dict(crossover=hybrid_setup.setup_crossover(graph, n),
+                               mutator=hybrid_setup.setup_mutator(graph, n), p_crossover=HYBRID_PC)
+        elif config == "USGS-PRE":
+            algo_kwargs = dict(crossover=None, mutator=setup_mutator_by_name(graph, "USGS-PRE", n))
         else:
             raise ValueError(f"unknown configuration {config}")
 
@@ -127,20 +109,16 @@ def build_registry(registry_path, instances, configs, repls, backend=None):
 
 
 if __name__ == "__main__":
-    smoke = "--smoke" in sys.argv
     path_to_instances = "instances/100"
     instances = sorted((os.path.join(path_to_instances, f) for f in os.listdir(path_to_instances)),
                        key=lambda p: (int(p.rsplit("_", 1)[1].split(".")[0]), p))
     repls = list(range(1, 11))
-    path = REGISTRY_PATH
-    if smoke:
-        instances, repls, path = instances[:1], [1], REGISTRY_PATH + "_smoke"
 
-    reg = build_registry(path, instances, CONFIGS, repls,
+    reg = build_registry(REGISTRY_PATH, instances, CONFIGS, repls,
                          backend=JoblibRunnerBackend(ncores=os.cpu_count() - 1))
     print(reg)
 
-    runner = make_runner(path, max_gens=2 if smoke else None)
+    runner = make_runner(REGISTRY_PATH)
     reg.run(runner, batchsize=3 * (os.cpu_count() - 1))
 
     print(reg)

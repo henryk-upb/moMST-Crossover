@@ -9,7 +9,7 @@ limits, so the progress of the fronts over the generations is visible. Per confi
 non-dominated points of the population of ONE repetition (--repl) are drawn.
 
 Usage:
-  python analysis/fig_pf_over_generations.py results/approximations/ex20_sampled_hybrids \\
+  python analysis/fig_pf_over_generations.py results/approximations/ex05_sampled_hybrids \\
       --algo-col config --only HYB-UCX-S,HYB-XCX-S,HYB-XCX --gens 20,50,100 --prefix hy-s-vs-hy \\
       --thesis-dir ../moMST-Crossover-LaTeX/figures
 '''

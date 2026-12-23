@@ -21,19 +21,24 @@ from common_mutation import setup_mutator
 import common_hybrid as hybrid_setup
 
 '''
-SAMPLED CROSSOVER VS. USGS-PRE VS. HYBRID
+HYBRID VS. USGS-PRE VS. PURE CROSSOVER: PERFORMANCE AND RUNTIME
 
-Compares, on all 40 instances (C1-C4, 10 each) with 10 repetitions and the
-same seeds as ex10/ex17:
-  * UNION-S, INTER-S, XOR-S: pure sampled crossover (candidate pool = the
-    exact operator's pool plus sigma = n/2 randomly sampled edges)
-  * USGS-PRE:   pure mutation (identical to the USGS-PRE runs of ex10)
-  * HYBRID-0.4: exact XOR + USGS-PRE, Mode 1 ("either/or") with
-    p_crossover = 0.4 (identical to the p_crossover = 0.4 runs of ex17)
+All configurations in ONE registry, run interleaved, so that their runtimes are
+measured under the same machine conditions (ex01 ran in Low Power Mode and ex03
+at a different time, so their runtimes are not comparable). On all 40 instances
+(C1-C4, 10 each) with 10 repetitions and the same seeds as ex01/ex03:
+  * UNION, INTER, XOR: pure exact crossover (identical to ex01)
+  * USGS-PRE:          pure mutation (identical to ex01)
+  * HYBRID-0.4:        exact XOR + USGS-PRE, Mode 1 with p_crossover = 0.4
+                       (identical to ex03)
+
+Besides the wall-clock runtime (runtime.csv), every job writes the CPU time of
+the optimisation (cpu_time.csv, time.process_time()), which is much less
+affected by other load on the machine and does not include system sleep.
 '''
 
-REGISTRY_PATH = "results/approximations/ex18_sampled_cx_vs_hybrid"
-CROSSOVER_OPERATORS = ["UNION-S", "INTER-S", "XOR-S"]
+REGISTRY_PATH = "results/approximations/ex02_hybrid_vs_pure"
+CROSSOVER_OPERATORS = ["UNION", "INTER", "XOR"]
 OPERATORS = CROSSOVER_OPERATORS + ["USGS-PRE", "HYBRID-0.4"]
 HYBRID_PC = 0.4
 MU = 100
@@ -52,7 +57,7 @@ def make_runner(registry_path, max_gens=None):
         operator = params["operator"]
         repl = int(params["repl"])
 
-        # --- common random numbers: same seed for repl=k across all operators (as ex10/ex17) ---
+        # --- common random numbers: same seed for repl=k across all operators (as ex01/ex03) ---
         random.seed(repl)
         seed = random.randint(1, 1_000_000)
         random.seed(seed)
@@ -63,9 +68,7 @@ def make_runner(registry_path, max_gens=None):
         gens = max_gens if max_gens is not None else GENS
         max_evals = MU + LAMBDAA * gens
 
-        # "XOR" (exact XCX, identical to ex10) was added later with extend_registry.py, so that the
-        # sampled operators can be compared with their exact counterpart in the same registry
-        if operator in CROSSOVER_OPERATORS or operator == "XOR":
+        if operator in CROSSOVER_OPERATORS:
             algo_kwargs = dict(crossover=setup_crossover(graph, operator, n), mutator=None)
         elif operator == "USGS-PRE":
             algo_kwargs = dict(crossover=None, mutator=setup_mutator(graph, operator, n))
@@ -85,14 +88,18 @@ def make_runner(registry_path, max_gens=None):
             **algo_kwargs)
 
         start_time = time.time()
+        start_cpu = time.process_time()
         algorithm.run()
+        cpu_time = time.process_time() - start_cpu
         total_time = time.time() - start_time
 
         out_path = os.path.join(registry_path, "experiments", str(jobid))
         os.makedirs(out_path, exist_ok=True)
         algorithm.write_result(out_path, total_time)
+        with open(os.path.join(out_path, "cpu_time.csv"), "w") as f:
+            f.write(f"{cpu_time}\n")
 
-        return {"runtime": total_time}
+        return {"runtime": total_time, "cpu_time": cpu_time}
 
     return run_experiment
 

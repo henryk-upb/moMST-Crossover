@@ -30,7 +30,7 @@ under the same names) against the pure-mutation baseline USGS-PRE, as ONE
 number seeds per repl), on all four instance classes C1-C4 with n=100.
 '''
 
-REGISTRY_PATH = "results/approximations/ex10_pure_cx_vs_usgs_pre"
+REGISTRY_PATH = "results/approximations/ex01_pure_cx_vs_usgs_pre"
 
 CROSSOVER_OPERATORS = ["UNION", "INTER", "XOR"]
 MUTATION_OPERATORS = ["USGS-PRE"]

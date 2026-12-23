@@ -7,11 +7,11 @@ Output: results/approximations_20reps/<name>/design.csv + experiments/<jobid> as
 to the original job folders (no copies, originals untouched). The folder is outside
 results/approximations/, so data_reference_fronts.py does not scan the jobs twice.
 
-The design.csv keeps the algorithm column name of the main registry (e.g. 'operator' in ex10);
+The design.csv keeps the algorithm column name of the main registry (e.g. 'operator' in ex01);
 configuration names of the extra registry are mapped with RENAME (only mapped ones are taken).
 
   python analysis/data_merge_registries.py            # all merges whose sources exist
-  python analysis/data_merge_registries.py ex10 ex20  # only these
+  python analysis/data_merge_registries.py ex01 ex05  # only these
 '''
 import os
 import sys
@@ -22,21 +22,21 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, 'results', 'approximations')
 DST = os.path.join(ROOT, 'results', 'approximations_20reps')
 
-EX26 = 'ex26_twenty_repetitions'
+EX26 = 'ex10_repetitions_11_20'
 SAME = lambda *names: {n: n for n in names}
 
 # name: (main registry reps 1-10, extra registry reps 11-20, {extra name -> main name} or None = all)
 MERGES = {
-    'ex10': ('ex10_pure_cx_vs_usgs_pre', EX26, SAME('UNION', 'INTER', 'XOR', 'USGS-PRE')),
-    'ex18': ('ex18_sampled_cx_vs_hybrid', EX26, {**SAME('UNION-S', 'INTER-S', 'XOR-S', 'USGS-PRE', 'XOR'),
+    'ex01': ('ex01_pure_cx_vs_usgs_pre', EX26, SAME('UNION', 'INTER', 'XOR', 'USGS-PRE')),
+    'ex04': ('ex04_sampled_cx_vs_hybrid', EX26, {**SAME('UNION-S', 'INTER-S', 'XOR-S', 'USGS-PRE', 'XOR'),
                                                  'HYB-XCX': 'HYBRID-0.4'}),
-    'ex19': ('ex19_hybrid_vs_pure_runtime', EX26, {**SAME('UNION', 'INTER', 'XOR', 'USGS-PRE'),
+    'ex02': ('ex02_hybrid_vs_pure', EX26, {**SAME('UNION', 'INTER', 'XOR', 'USGS-PRE'),
                                                    'HYB-XCX': 'HYBRID-0.4'}),
-    'ex20': ('ex20_sampled_hybrids', EX26, SAME('HYB-UCX-S', 'HYB-XCX-S', 'HYB-XCX', 'USGS-PRE')),
-    'ex17': ('ex17_pc_sweep_exact_xor_all', 'ex39_pc_sweep_exact_xor_all_r11_20', None),
-    'ex30': ('ex30_bossek_grimme_comparison', 'ex40_bossek_grimme_comparison_r11_20', None),
-    'ex32': ('ex32_long_run_all_instances', 'ex41_long_run_all_instances_r11_20', None),
-    'ex36': ('ex36_long_run_hy_xcx', 'ex42_long_run_hy_xcx_r11_20', None),
+    'ex05': ('ex05_sampled_hybrids', EX26, SAME('HYB-UCX-S', 'HYB-XCX-S', 'HYB-XCX', 'USGS-PRE')),
+    'ex03': ('ex03_pc_sweep', 'ex11_pc_sweep_r11_20', None),
+    'ex09': ('ex09_bossek_grimme_comparison', 'ex12_bossek_grimme_comparison_r11_20', None),
+    'ex06': ('ex06_long_run_all_instances', 'ex13_long_run_all_instances_r11_20', None),
+    'ex07': ('ex07_long_run_hy_xcx', 'ex14_long_run_hy_xcx_r11_20', None),
 }
 
 
@@ -61,7 +61,7 @@ def merge(name, main, extra, rename):
     # dtype of p_crossover etc.: compare as strings
     d_main[col], d_extra[col] = d_main[col].astype(str), d_extra[col].astype(str)
 
-    # main configurations without reps 11-20 (e.g. HYB-ICX-S in ex20) are dropped, so every
+    # main configurations without reps 11-20 (e.g. HYB-ICX-S in ex05) are dropped, so every
     # configuration in the merged registry has the same number of repetitions
     keep = set(d_extra[col])
     dropped = sorted(set(d_main[col]) - keep)

@@ -15,11 +15,11 @@
   Bloecke gemittelt.
 
 Nutzung:
-  python analysis/lib_mean_rankings.py results/approximations/ex07 --algo-col operator
+  python analysis/lib_mean_rankings.py results/approximations/preliminary/ex07 --algo-col operator
 
   # nur finale Front (kein Budget-Vergleich), zwei Registries kombiniert
-  python analysis/lib_mean_rankings.py results/approximations/ex07 \
-      results/approximations/ex05:crossover \
+  python analysis/lib_mean_rankings.py results/approximations/preliminary/ex07 \
+      results/approximations/preliminary/ex05:crossover \
       --algo-col operator --budget-pcts 100
 '''
 
@@ -240,7 +240,7 @@ def main():
         description = __doc__, formatter_class = argparse.RawDescriptionHelpFormatter)
     parser.add_argument('registries', nargs = '+',
                          help = 'Ein oder mehrere Registry-Pfade, optional mit ":SPALTE(N)" '
-                                'ueberschrieben, z. B. results/approximations/ex05:crossover')
+                                'ueberschrieben, z. B. results/approximations/preliminary/ex05:crossover')
     parser.add_argument('--algo-col', default = 'operator',
                          help = "Default-Algorithmus-Spalte(n) (komma-getrennt) fuer Registries "
                                 "ohne eigene ':SPALTE'-Angabe (default: 'operator')")

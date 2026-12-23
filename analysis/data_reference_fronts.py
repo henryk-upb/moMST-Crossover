@@ -3,8 +3,9 @@
 Shared reference for the relative hypervolume of every thesis figure and table.
 
 For every instance, the reference front is the non-dominated set of ALL solutions found by
-ALL configurations of the thesis experiments ex10-ex29, ex30 and ex32 (n = 100), plus the two early 1000-generation
-runs ex05_1000gens_* (only instance C1 _6, n = 100): every logged population of every
+ALL configurations of the thesis experiments ex01 to ex14 and of the preliminary runs listed in
+REGISTRY_GLOBS (n = 100; the two early 1000-generation runs preliminary/ex05_1000gens_* only
+cover instance C1 _6): every logged population of every
 generation snapshot (trajectory.csv, every 10 generations) and the final front (pf.csv), over
 all repetitions. The reference point is shared as well: the largest c1 and c2 over all these
 solutions, plus a margin of 5 % (as determine_reference_point in lib_hypervolume.py, but
@@ -33,13 +34,13 @@ from lib_hypervolume import hypervolume_2d
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 APPROX = os.path.join(ROOT, 'results', 'approximations')
-# REFERENCE_FRONTS_DIR selects another reference (e.g. results/reference_fronts_n50 for ex31)
+# REFERENCE_FRONTS_DIR selects another reference (e.g. results/reference_fronts_n50 for preliminary/ex31)
 OUT_DIR = os.path.join(ROOT, os.environ.get('REFERENCE_FRONTS_DIR', os.path.join('results', 'reference_fronts')))
-REGISTRY_GLOBS = ['ex1[0-9]_*', 'ex2[0-9]_*',
-                  'ex05_1000gens_*',   # 1000-generation runs on C1 _6 (n = 100), extend the reference front there
-                  'ex30_*', 'ex32_*',  # added 2026-12-01: Bossek & Grimme operators, 1000-generation runs on all instances
-                  'ex36_*',            # added 2026-12-09: HYB-XCX 1000-generation runs (Fig. 9.5)
-                  'ex39_*', 'ex40_*', 'ex41_*', 'ex42_*']  # added 2026-12-09: repetitions 11-20 of ex17, ex30, ex32, ex36
+# A* of the thesis (data/reference_fronts_ast_20reps): thesis experiments ex01 to ex14 (not the runtime
+# runs ex15 to ex17) plus preliminary runs, which are not part of this repository
+REGISTRY_GLOBS = ['ex0[1-9]_*', 'ex1[0-4]_*',
+                  'preliminary/ex1[1-6]_*', 'preliminary/ex2[1245789]_*',
+                  'preliminary/ex05_1000gens_*']   # 1000-generation runs on C1 _6 (n = 100)
 MARGIN = 0.05
 # REF_MODE selects the reference point (2026-12-09):
 #   'max': largest c1 and c2 over ALL logged solutions (incl. generation 0) x (1 + MARGIN)  [draft of 5.12.]
@@ -145,7 +146,7 @@ if __name__ == '__main__':
     ap = argparse.ArgumentParser()
     ap.add_argument('--summary', action = 'store_true')
     ap.add_argument('--registries', nargs = '+', default = None,
-                    help = 'registry globs instead of the thesis set (e.g. ex31_*)')
+                    help = 'registry globs instead of the thesis set (e.g. preliminary/ex31_*)')
     ap.add_argument('--out', default = None, help = 'output folder instead of results/reference_fronts')
     ap.add_argument('--ref-mode', choices = ['max', 'ast'], default = None,
                     help = "reference point: 'max' (all solutions x 1.05) or 'ast' (nadir of A* + (nadir - ideal)/99)")

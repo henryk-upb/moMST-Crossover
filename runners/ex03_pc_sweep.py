@@ -16,14 +16,14 @@ from common_hybrid import make_runner, build_registry, PC_VALUES
 '''
 P_CROSSOVER SWEEP, EXACT XOR, ALL INSTANCES
 
-Same runner as ex12 (common_hybrid.py: exact XOR +
+Same runner as preliminary/ex12 (common_hybrid.py: exact XOR +
 USGS-PRE, Mode 1, p_crossover in {0.0, 0.1, ..., 1.0}, same seeds), but on all
 40 instances (C1-C4, 10 each) instead of only the "_6" instance per class, so the
 sweep can be reported as a class mean over all instances. The "_6" jobs reproduce
-ex12 exactly.
+preliminary/ex12 exactly.
 '''
 
-REGISTRY_PATH = "results/approximations/ex17_pc_sweep_exact_xor_all"
+REGISTRY_PATH = "results/approximations/ex03_pc_sweep"
 
 if __name__ == "__main__":
     path_to_instances = "instances/100"

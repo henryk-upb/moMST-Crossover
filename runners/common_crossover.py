@@ -35,7 +35,7 @@ from Graph.generators.RandomSpanningTreeGenerator import RandomSpanningTreeGener
 from EA.Algorithms import NSGA2
 
 
-REGISTRY_PATH = "results/approximations/ex05"
+REGISTRY_PATH = "results/approximations/preliminary/ex05"
 
 
 def setup_initializer(graph):

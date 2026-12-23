@@ -38,7 +38,7 @@ Zwei Plots:
     optimale p_crossover-Stufe im Laufe der Optimierung verschiebt.
 
 Nutzung:
-  python analysis/data_pc_sweep.py results/approximations/ex09_pc_sweep_by_class
+  python analysis/data_pc_sweep.py results/approximations/preliminary/ex09_pc_sweep_by_class
 '''
 
 import argparse
@@ -66,7 +66,7 @@ def compute_pc_sweep_tables(rows, registry_path, progress_gens=PROGRESS_GENS):
     df_final: class, instance, p_crossover, repl, hv, rank, relative_pct -- one row per
     (instance, p_crossover, repl), final (gen=100) front. Reference point and reference front
     shared by all thesis experiments (data_reference_fronts.py); relative_pct = 100 * hv / HV of the
-    non-dominated set of all solutions found by all configurations of ex10-ex25 over all
+    non-dominated set of all solutions found by all configurations of all thesis and preliminary runs over all
     generations and repetitions -- scale-independent across classes. hv_ref is kept in both
     tables so the progress lines can be normalised the same way.
 
@@ -224,7 +224,7 @@ def main():
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('registry_path',
-                         help='z.B. results/approximations/ex09_pc_sweep_by_class '
+                         help='z.B. results/approximations/preliminary/ex09_pc_sweep_by_class '
                               '(enthaelt design.csv und experiments/<jobid>/pf.csv)')
     parser.add_argument('--out', default='figures/pc_sweep',
                          help='Ausgabeverzeichnis (default: figures/pc_sweep); wird bei jedem Lauf ueberschrieben')

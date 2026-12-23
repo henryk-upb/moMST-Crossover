@@ -13,7 +13,7 @@ fig_operators.py so both can be placed side by side at half the text width:
                       mean over the repetitions, band: quartiles
 
 Usage:
-  python analysis/fig_pc_sweep.py figures/pc_sweep/ex12_pc_sweep_exact_xor \\
+  python analysis/fig_pc_sweep.py figures/pc_sweep/preliminary/ex12_pc_sweep_exact_xor \\
       --prefix pc-sweep-exact-xor --thesis-dir ../moMST-Crossover-LaTeX/figures --note "..."
 '''
 

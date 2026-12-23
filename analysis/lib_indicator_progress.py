@@ -24,14 +24,14 @@ nur sinnvoll, wenn alle betrachteten Instanzen dieselbe Skala haben (z.B.
 genau eine Instanz, wie bislang bei hv_progress.png).
 
 Nutzung:
-  python analysis/lib_indicator_progress.py results/approximations/ex07 --algo-col operator
+  python analysis/lib_indicator_progress.py results/approximations/preliminary/ex07 --algo-col operator
 
   # feineres Zeitraster, Median statt Mittelwert
-  python analysis/lib_indicator_progress.py results/approximations/ex07 --algo-col operator \
+  python analysis/lib_indicator_progress.py results/approximations/preliminary/ex07 --algo-col operator \
       --budget-pcts 10,20,30,40,50,60,70,80,90,100 --stat median
 
   # rohe HV-Werte statt Rang (nur sinnvoll bei einer einzelnen Instanz)
-  python analysis/lib_indicator_progress.py results/approximations/ex05:crossover \
+  python analysis/lib_indicator_progress.py results/approximations/preliminary/ex05:crossover \
       --raw-value
 '''
 
@@ -223,7 +223,7 @@ def main():
         description = __doc__, formatter_class = argparse.RawDescriptionHelpFormatter)
     parser.add_argument('registries', nargs = '+',
                          help = 'Ein oder mehrere Registry-Pfade, optional mit ":SPALTE(N)" '
-                                'ueberschrieben, z. B. results/approximations/ex05:crossover')
+                                'ueberschrieben, z. B. results/approximations/preliminary/ex05:crossover')
     parser.add_argument('--algo-col', default = 'operator',
                          help = "Default-Algorithmus-Spalte(n) (komma-getrennt) fuer Registries "
                                 "ohne eigene ':SPALTE'-Angabe (default: 'operator')")

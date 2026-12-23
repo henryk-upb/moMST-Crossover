@@ -8,21 +8,21 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # repositor
 sys.path[:0] = [ROOT, os.path.join(ROOT, "external", "expyrimenter")]
 from Experiments.Backend import JoblibRunnerBackend
 
-import ex20_sampled_hybrids as ex20
+import ex05_sampled_hybrids as ex05
 
 '''
-LONG RUNS ON ALL INSTANCES: 1000 GENERATIONS, INITIAL HYBRID (ex36)
+LONG RUNS ON ALL INSTANCES: 1000 GENERATIONS, INITIAL HYBRID (ex07)
 
-Like ex23 (ex23_long_run_hybrids.py), but on all 40 instances with n = 100
+Like ex08 (ex08_long_run_hybrids.py), but on all 40 instances with n = 100
 (C1 to C4, 10 each) instead of one instance per class:
   * HYB-XCX: the initial hybrid, XCX + USGS-PRE, either/or, p_crossover = 0.4
-  (adds the initial hybrid to ex32, which ran HYB-UCX-S, HYB-XCX-S and USGS-PRE)
+  (adds the initial hybrid to ex06, which ran HYB-UCX-S, HYB-XCX-S and USGS-PRE)
 Budget 1000 generations (mu + lambda * 1000 = 100,100 evaluations), 10 repetitions, same seed
-rule as ex20, so generations 0 to 100 reproduce the ex20 runs. Population logged every
+rule as ex05, so generations 0 to 100 reproduce the ex05 runs. Population logged every
 10 generations; every job additionally writes the CPU time (cpu_time.csv).
 '''
 
-REGISTRY_PATH = "results/approximations/ex36_long_run_hy_xcx"
+REGISTRY_PATH = "results/approximations/ex07_long_run_hy_xcx"
 CONFIGS = ["HYB-XCX"]
 GENS = 1000
 
@@ -33,11 +33,11 @@ if __name__ == "__main__":
                        key=lambda p: (int(p.rsplit("_", 1)[1].split(".")[0]), p))
     repls = list(range(1, 11))
 
-    reg = ex20.build_registry(REGISTRY_PATH, instances, CONFIGS, repls,
+    reg = ex05.build_registry(REGISTRY_PATH, instances, CONFIGS, repls,
                               backend=JoblibRunnerBackend(ncores=os.cpu_count() - 1))
     print(reg)
 
-    runner = ex20.make_runner(REGISTRY_PATH, max_gens=GENS)
+    runner = ex05.make_runner(REGISTRY_PATH, max_gens=GENS)
     reg.run(runner, batchsize=os.cpu_count() - 1)
 
     print(reg)

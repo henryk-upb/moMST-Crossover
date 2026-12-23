@@ -6,9 +6,6 @@ import time
 
 import pandas as pd
 
-# expyrimenter is a git submodule under external/expyrimenter/ (see
-# .gitmodules) -- it is its own top-level "Experiments" package, so it
-# needs its own sys.path entry rather than living at the repo root.
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # repository root
 sys.path[:0] = [ROOT, os.path.join(ROOT, "external", "expyrimenter")]
 from Experiments.Registry import Registry
@@ -17,29 +14,31 @@ from Experiments.Backend import JoblibRunnerBackend, SequentialRunnerBackend
 from Graph.Graph import Graph
 from EA.Algorithms import NSGA2
 from common_crossover import setup_initializer, setup_crossover, objective_fun
-from common_mutation import setup_mutator
+from common_mutation import setup_mutator as setup_mutator_by_name
 import common_hybrid as hybrid_setup
 
 '''
-HYBRID VS. USGS-PRE VS. PURE CROSSOVER: PERFORMANCE AND RUNTIME
+EX26: REPETITIONS 11-20 FOR THE STATISTICAL TESTS OF THE EVALUATION CHAPTERS
 
-All configurations in ONE registry, run interleaved, so that their runtimes are
-measured under the same machine conditions (ex10 ran in Low Power Mode and ex17
-at a different time, so their runtimes are not comparable). On all 40 instances
-(C1-C4, 10 each) with 10 repetitions and the same seeds as ex10/ex17:
-  * UNION, INTER, XOR: pure exact crossover (identical to ex10)
-  * USGS-PRE:          pure mutation (identical to ex10)
-  * HYBRID-0.4:        exact XOR + USGS-PRE, Mode 1 with p_crossover = 0.4
-                       (identical to ex17)
+The per-instance Wilcoxon-Mann-Whitney tests of the thesis use 10 repetitions per instance.
+This registry adds repetitions 11-20 for every configuration of the three evaluation chapters,
+so that the tests can be repeated with 20 repetitions per instance (repetitions 1-10 come from
+ex01/ex04/ex02/ex05). Same setup and seed rule as those registries (repl = k -> same seed for
+all configurations), on all 40 instances (C1-C4, n = 100):
+  * UNION, INTER, XOR:        pure exact crossover (as ex01)
+  * UNION-S, INTER-S, XOR-S:  pure sampled crossover, sigma = n/2 (as ex04)
+  * USGS-PRE:                 pure mutation (as ex01)
+  * HYB-XCX:                  exact XCX + USGS-PRE, either/or, p_c = 0.4 (as ex03/ex02 HYBRID-0.4, ex05)
+  * HYB-UCX-S, HYB-XCX-S:     sampled crossover + USGS-PRE, either/or, p_c = 0.4 (as ex05)
 
-Besides the wall-clock runtime (runtime.csv), every job writes the CPU time of
-the optimisation (cpu_time.csv, time.process_time()), which is much less
-affected by other load on the machine and does not include system sleep.
+  python runners/ex10_repetitions_11_20.py
 '''
 
-REGISTRY_PATH = "results/approximations/ex19_hybrid_vs_pure_runtime"
-CROSSOVER_OPERATORS = ["UNION", "INTER", "XOR"]
-OPERATORS = CROSSOVER_OPERATORS + ["USGS-PRE", "HYBRID-0.4"]
+REGISTRY_PATH = "results/approximations/ex10_repetitions_11_20"
+PURE_CROSSOVER = ["UNION", "INTER", "XOR", "UNION-S", "INTER-S", "XOR-S"]
+SAMPLED_HYBRIDS = {"HYB-UCX-S": "UNION-S", "HYB-XCX-S": "XOR-S"}
+CONFIGS = PURE_CROSSOVER + ["USGS-PRE", "HYB-XCX"] + list(SAMPLED_HYBRIDS)
+REPLS = list(range(11, 21))
 HYBRID_PC = 0.4
 MU = 100
 LAMBDAA = 100
@@ -47,17 +46,12 @@ GENS = 100
 
 
 def make_runner(registry_path, max_gens=None):
-    """
-    Builds the runner function expyrimenter calls as runner(jobid, params).
-    max_gens overrides the generation budget for quick smoke tests.
-    """
-
     def run_experiment(jobid, params):
         path_to_instance = params["instance"]
-        operator = params["operator"]
+        config = params["config"]
         repl = int(params["repl"])
 
-        # --- common random numbers: same seed for repl=k across all operators (as ex10/ex17) ---
+        # common random numbers: same seed for repl = k across all configurations (as ex01-ex05)
         random.seed(repl)
         seed = random.randint(1, 1_000_000)
         random.seed(seed)
@@ -68,15 +62,18 @@ def make_runner(registry_path, max_gens=None):
         gens = max_gens if max_gens is not None else GENS
         max_evals = MU + LAMBDAA * gens
 
-        if operator in CROSSOVER_OPERATORS:
-            algo_kwargs = dict(crossover=setup_crossover(graph, operator, n), mutator=None)
-        elif operator == "USGS-PRE":
-            algo_kwargs = dict(crossover=None, mutator=setup_mutator(graph, operator, n))
-        elif operator == "HYBRID-0.4":
+        if config in PURE_CROSSOVER:
+            algo_kwargs = dict(crossover=setup_crossover(graph, config, n), mutator=None)
+        elif config == "USGS-PRE":
+            algo_kwargs = dict(crossover=None, mutator=setup_mutator_by_name(graph, "USGS-PRE", n))
+        elif config == "HYB-XCX":
             algo_kwargs = dict(crossover=hybrid_setup.setup_crossover(graph, n),
                                mutator=hybrid_setup.setup_mutator(graph, n), p_crossover=HYBRID_PC)
+        elif config in SAMPLED_HYBRIDS:
+            algo_kwargs = dict(crossover=setup_crossover(graph, SAMPLED_HYBRIDS[config], n),
+                               mutator=hybrid_setup.setup_mutator(graph, n), p_crossover=HYBRID_PC)
         else:
-            raise ValueError(f"unknown operator {operator}")
+            raise ValueError(f"unknown configuration {config}")
 
         algorithm = NSGA2(
             mu=MU,
@@ -104,19 +101,19 @@ def make_runner(registry_path, max_gens=None):
     return run_experiment
 
 
-def build_registry(registry_path, instances, operators, repls, backend=None):
+def build_registry(registry_path, instances, configs, repls, backend=None):
     reg = Registry(path=registry_path, overwrite=True, backend=backend or SequentialRunnerBackend())
-    reg.add_jobs(instance=instances, operator=operators, repl=repls)
+    reg.add_jobs(instance=instances, config=configs, repl=repls)
     return reg
 
 
-if __name__ == "__main__":
-    path_to_instances = "instances/100"
-    instances = sorted((os.path.join(path_to_instances, f) for f in os.listdir(path_to_instances)),
-                       key=lambda p: (int(p.rsplit("_", 1)[1].split(".")[0]), p))
-    repls = list(range(1, 11))
+def instance_list(path_to_instances="instances/100"):
+    return sorted((os.path.join(path_to_instances, f) for f in os.listdir(path_to_instances)),
+                  key=lambda p: (int(p.rsplit("_", 1)[1].split(".")[0]), p))
 
-    reg = build_registry(REGISTRY_PATH, instances, OPERATORS, repls,
+
+if __name__ == "__main__":
+    reg = build_registry(REGISTRY_PATH, instance_list(), CONFIGS, REPLS,
                          backend=JoblibRunnerBackend(ncores=os.cpu_count() - 1))
     print(reg)
 

@@ -4,7 +4,7 @@ Hypervolume-basierte Analyse von K Algorithmen auf einer einzelnen Instanz.
 
 Strategie:
   Fuer eine Instanz liegen K Algorithmen (hier: die Crossover-Operatoren
-  UNION/INTER/XOR aus ex05, ueber --algo-col austauschbar, z.B. gegen einen
+  UNION/INTER/XOR aus preliminary/ex05, ueber --algo-col austauschbar, z.B. gegen einen
   reinen Mutations-Baseline-Lauf) mit je R Wiederholungen vor, d.h. R x K
   Pareto-Front-Approximationen (pf.csv je Job). Jede Front wird ueber einen
   gemeinsamen, instanzweiten Referenzpunkt auf einen skalaren Hypervolume-
@@ -12,7 +12,7 @@ Strategie:
   HV-Werten, die
 
   * visuell verglichen werden (Boxplot, Violinplot, Histogramme, ECDF) und
-  * statistisch getestet werden: da ex05 fuer jede Wiederholung repl=k
+  * statistisch getestet werden: da preliminary/ex05 fuer jede Wiederholung repl=k
     denselben Seed ueber alle Algorithmen verwendet (common random numbers),
     sind die Wiederholungen ueber die Algorithmen hinweg gepaart. Als
     Omnibus-Test dient daher der Friedman-Test, gefolgt von paarweisen
@@ -51,7 +51,7 @@ bestehen und WIRD bei jedem Lauf ueberschrieben.
 
 Sowohl --out als auch --archive-dir werden nach Experiment getrennt: aus
 registry_path wird automatisch ein Experiment-Label abgeleitet (der
-Ordnername, z.B. "ex05", "ex06", "ex07" -- je nachdem, welcher *_runner_
+Ordnername, z.B. "preliminary/ex05", "preliminary/ex06", "preliminary/ex07" -- je nachdem, welcher *_runner_
 expyrimenter.py Skript die Daten erzeugt hat), sodass
   figures/hv_analysis/<experiment>/<instanz>/...
   analysis_log/<experiment>/<timestamp>_<commit>_<instanz>/...
@@ -61,7 +61,7 @@ nie mit den Ergebnissen eines anderen Runners/Experiments vermischt werden
 verwenden koennen und sonst gleiche instance_label-Ordner kollidieren wuerden.
 
 Nutzung:
-  python analysis/lib_hypervolume.py results/approximations/ex05 \
+  python analysis/lib_hypervolume.py results/approximations/preliminary/ex05 \
       --instance instances/50/CLASS1_50_1225_0_2_UNG_CEG_RWG-RWG_1.graph \
       --note "XOR-CX Bugfix: Algorithmus 5 statt fixierter Schnittmenge"
 '''
@@ -132,7 +132,7 @@ def hypervolume_2d(points, ref):
 def get_algo_label(row, algo_cols):
     '''Combines one or more design.csv columns into a single algorithm label,
     e.g. algo_cols=['crossover', 'mutator'] -> "UNION+USGS-F". Needed for designs
-    like ex06 where each (crossover, mutator) COMBINATION is its own algorithm,
+    like preliminary/ex06 where each (crossover, mutator) COMBINATION is its own algorithm,
     not crossover and mutator separately.'''
     return "+".join(row[c] for c in algo_cols)
 
@@ -207,7 +207,7 @@ def compute_cross_instance_table(params_rows, registry_path, algo_cols):
     with two instance-independent measures per (instance, repl, algorithm):
       * rank: 1 = best (highest HV) among the K algorithms in that (instance, repl) block
       * relative_pct: 100 * hv / HV of the reference front (non-dominated set of all
-        solutions found by all configurations of ex10-ex25), 100% = reference front
+        solutions found by all configurations of all thesis and preliminary runs), 100% = reference front
     Raw hv itself is NOT comparable across instances (different scale/n), so
     aggregate plots/tests should use rank or relative_pct, not hv, directly.
     '''
@@ -280,7 +280,7 @@ def plot_distributions(df, out_dir, instance_label):
     data = [df.loc[df['algorithm'] == a, 'hv'].values for a in algos]
     n = len(algos)
     # rotate + shrink labels once there are more than a handful of categories,
-    # and widen the figure so they don't overlap (e.g. ex06's 15 crossover+mutator combos)
+    # and widen the figure so they don't overlap (e.g. preliminary/ex06's 15 crossover+mutator combos)
     rotate = n > 5
     width = max(5, 0.6 * n + 1.5)
     label_fontsize = 9 if n <= 15 else 7
@@ -563,7 +563,7 @@ def archive_run(archive_root, experiment_label, instance_label, algo_col, report
                  progress_csv_path = None, extra_plot_names = None):
     '''Copies plots + raw HV values into a timestamped entry under archive_root/experiment_label/ and
     appends a row per algorithm to archive_root/experiment_label/CHANGELOG.md. experiment_label is the
-    basename of the registry_path (e.g. "ex05", "ex06", "ex07"), so different runners/experiments never
+    basename of the registry_path (e.g. "preliminary/ex05", "preliminary/ex06", "preliminary/ex07"), so different runners/experiments never
     mix in the same folder or table.'''
     commit, subject, diffstat = get_git_info()
     now = datetime.now()
@@ -658,7 +658,7 @@ def main():
     parser = argparse.ArgumentParser(
         description = __doc__, formatter_class = argparse.RawDescriptionHelpFormatter)
     parser.add_argument('registry_path',
-                         help = 'z.B. results/approximations/ex05 (enthaelt design.csv und experiments/<jobid>/pf.csv)')
+                         help = 'z.B. results/approximations/preliminary/ex05 (enthaelt design.csv und experiments/<jobid>/pf.csv)')
     parser.add_argument('--instance', default = None,
                          help = 'Instanzpfad wie in design.csv; Default: zufaellig gewaehlte Instanz')
     parser.add_argument('--all-instances', action = 'store_true',
@@ -675,7 +675,7 @@ def main():
                                 'Ueberschreibt --instance/--all-instances.')
     parser.add_argument('--algo-col', default = 'crossover',
                          help = "Spaltenname(n) der Algorithmus-/Operator-Bezeichnung, komma-getrennt fuer "
-                                "kombinierte Algorithmen (default: 'crossover'). Bei ex06 z.B. 'crossover,mutator', "
+                                "kombinierte Algorithmen (default: 'crossover'). Bei preliminary/ex06 z.B. 'crossover,mutator', "
                                 "weil dort jede Crossover+Mutator-KOMBINATION ein eigener Algorithmus ist "
                                 "(nicht crossover und mutator getrennt vergleichen -- das wuerde ueber die "
                                 "jeweils andere Dimension mitteln).")
@@ -692,7 +692,7 @@ def main():
 
     design_path = os.path.join(args.registry_path, 'design.csv')
     rows = read_params(design_path)
-    # basename of registry_path (e.g. "ex05", "ex06", "ex07") -- keeps output from
+    # basename of registry_path (e.g. "preliminary/ex05", "preliminary/ex06", "preliminary/ex07") -- keeps output from
     # different runners/experiments in separate subfolders instead of mixed together
     experiment_label = os.path.basename(os.path.normpath(args.registry_path))
     algo_cols = args.algo_col.split(',')
