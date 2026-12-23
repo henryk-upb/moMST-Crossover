@@ -17,7 +17,7 @@ conda activate MST-codebase
 pytest
 ```
 
-`external/expyrimenter` is the experiment registry used by all runners. All scripts are run from the repository root, e.g. `python runners/ex01_pure_cx_vs_usgs_pre.py`. Results are written to `results/approximations/<registry>/`.
+`external/expyrimenter` is the experiment registry used by all runners. Run a runner with e.g. `python runners/ex01_pure_cx_vs_usgs_pre.py`. Runners switch to the repository root themselves, so they work from any working directory; the analysis scripts and `make_figures.sh` are run from the repository root. Results are written to `results/approximations/<registry>/`.
 
 ## Instances
 
@@ -59,4 +59,4 @@ What creates which figures:
 
 ## Reference front A*
 
-The relative hypervolume uses the best known front A* of each instance and the reference point derived from it. Both are included in `data/reference_fronts_ast_20reps/` (`reference_fronts.csv`, `reference_points.csv`). A* was built with `analysis/data_reference_fronts.py` from ex01 to ex09 and from preliminary runs that are not part of this repository, so it cannot be rebuilt from this repository alone. The analysis scripts read it via `REFERENCE_FRONTS_DIR=data/reference_fronts_ast_20reps`.
+The relative hypervolume uses the best known front A* of each instance and the reference point derived from it. Both are included in `data/reference_fronts_ast_20reps/` (`reference_fronts.csv`, `reference_points.csv`). A* was built with `analysis/data_reference_fronts.py` from ex01 to ex09 and from preliminary runs that are not part of this repository, so it cannot be rebuilt from this repository alone. The analysis scripts read it by default; the environment variable `REFERENCE_FRONTS_DIR` selects another reference. A rebuild with `data_reference_fronts.py` writes to `results/reference_fronts/` (or `--out`) and never overwrites `data/`.

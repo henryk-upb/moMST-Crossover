@@ -9,6 +9,7 @@ import pandas as pd
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # repository root
 sys.path[:0] = [ROOT, os.path.join(ROOT, "external", "expyrimenter")]
+os.chdir(ROOT)   # relative paths (instances/, results/) work from any working directory
 from Experiments.Registry import Registry
 from Experiments.Backend import JoblibRunnerBackend, SequentialRunnerBackend
 

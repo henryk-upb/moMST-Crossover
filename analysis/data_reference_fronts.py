@@ -15,7 +15,7 @@ over all experiments instead of a single registry).
 
 so 100 % means the same front quality in every chapter, and no run can exceed 100 %.
 
-    python analysis/data_reference_fronts.py           # (re)build results/reference_fronts/
+    python analysis/data_reference_fronts.py           # (re)build into results/reference_fronts/
     python analysis/data_reference_fronts.py --summary # per instance: |reference front|, contributing experiments
 
 Analysis scripts use load_reference() and relative_hv().
@@ -34,8 +34,9 @@ from lib_hypervolume import hypervolume_2d
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 APPROX = os.path.join(ROOT, 'results', 'approximations')
-# REFERENCE_FRONTS_DIR selects another reference (e.g. results/reference_fronts_n50 for preliminary/ex31)
-OUT_DIR = os.path.join(ROOT, os.environ.get('REFERENCE_FRONTS_DIR', os.path.join('results', 'reference_fronts')))
+# reference read by the analysis scripts: A* in data/ by default, REFERENCE_FRONTS_DIR selects another one
+DEFAULT_DIR = os.path.join('data', 'reference_fronts_ast_20reps')
+OUT_DIR = os.path.join(ROOT, os.environ.get('REFERENCE_FRONTS_DIR', DEFAULT_DIR))
 # A* (data/reference_fronts_ast_20reps): experiments ex01 to ex09 (not the runtime runs ex10 to ex12)
 # plus preliminary runs, which are not part of this repository
 REGISTRY_GLOBS = ['ex0[1-9]_*',
@@ -137,6 +138,8 @@ def summary():
     fr = pd.read_csv(os.path.join(OUT_DIR, 'reference_fronts.csv'))
     rp = pd.read_csv(os.path.join(OUT_DIR, 'reference_points.csv'))
     print(rp.to_string(index = False))
+    if 'registry' not in fr.columns:   # the shipped A* in data/ has no provenance column
+        return
     share = fr.assign(registry = fr['registry'].str.split(';')).explode('registry') \
               .groupby('registry').size().sort_values(ascending = False)
     print('\npoints of the reference fronts found by each experiment (a point can be found by several):')
@@ -148,7 +151,7 @@ if __name__ == '__main__':
     ap.add_argument('--summary', action = 'store_true')
     ap.add_argument('--registries', nargs = '+', default = None,
                     help = 'registry globs instead of the thesis set (e.g. preliminary/ex31_*)')
-    ap.add_argument('--out', default = None, help = 'output folder instead of results/reference_fronts')
+    ap.add_argument('--out', default = None, help = 'output folder of a rebuild (default results/reference_fronts, never data/)')
     ap.add_argument('--ref-mode', choices = ['max', 'ast'], default = None,
                     help = "reference point: 'max' (all solutions x 1.05) or 'ast' (nadir of A* + (nadir - ideal)/99)")
     args = ap.parse_args()
@@ -158,6 +161,8 @@ if __name__ == '__main__':
         REGISTRY_GLOBS[:] = args.registries
     if args.out:
         OUT_DIR = os.path.join(ROOT, args.out)
+    elif not args.summary:   # a rebuild must not overwrite the shipped A* in data/
+        OUT_DIR = os.path.join(ROOT, 'results', 'reference_fronts')
     if not args.summary:
         build()
     summary()

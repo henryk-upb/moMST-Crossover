@@ -9,6 +9,7 @@ import pandas as pd
 # needs its own sys.path entry rather than living at the repo root.
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # repository root
 sys.path[:0] = [ROOT, os.path.join(ROOT, "external", "expyrimenter")]
+os.chdir(ROOT)   # relative paths (instances/, results/) work from any working directory
 sys.path.insert(0, os.path.join(ROOT, "analysis"))
 from Experiments.Backend import JoblibRunnerBackend
 

@@ -6,7 +6,7 @@ figures in the appendix (choose_instances, --seed 1), so the panels show the sam
 
     python analysis/fig_reference_front.py [--seed 1] [--out figures/reference_front/reference-front] [--marker-size 0.8]
     --marker-size: scatter size s (default 0.8 as in the thesis; larger values for the slides).
-    REFERENCE_FRONTS_DIR=results/reference_fronts_ast_20reps selects another reference (default results/reference_fronts).
+    REFERENCE_FRONTS_DIR selects another reference (default data/reference_fronts_ast_20reps).
 '''
 import argparse
 import os
@@ -32,8 +32,8 @@ def main():
     args = ap.parse_args()
     os.makedirs(os.path.dirname(args.out), exist_ok = True)
 
-    # REFERENCE_FRONTS_DIR selects the reference, as in data_reference_fronts.py (e.g. results/reference_fronts_ast_20reps)
-    ref_dir = os.path.join(ROOT, os.environ.get('REFERENCE_FRONTS_DIR', os.path.join('results', 'reference_fronts')))
+    # REFERENCE_FRONTS_DIR selects the reference, as in data_reference_fronts.py (default: A* in data/)
+    ref_dir = os.path.join(ROOT, os.environ.get('REFERENCE_FRONTS_DIR', os.path.join('data', 'reference_fronts_ast_20reps')))
     print(f'reference: {ref_dir}')
     ref = pd.read_csv(os.path.join(ref_dir, 'reference_fronts.csv'))
     chosen = choose_instances([{'instance': i} for i in ref['instance'].unique()], args.seed)

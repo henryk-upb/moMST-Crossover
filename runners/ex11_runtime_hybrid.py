@@ -17,6 +17,7 @@ import os
 import sys
 
 import common_runtime as rt
+os.chdir(rt.ROOT)   # relative paths (instances/, results/) work from any working directory
 from Experiments.Backend import JoblibRunnerBackend
 
 REGISTRY_PATH = "results/approximations/ex11_runtime_hybrid"

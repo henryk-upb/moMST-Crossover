@@ -22,6 +22,7 @@ import sys
 import pandas as pd
 
 import common_runtime as rt
+os.chdir(rt.ROOT)   # relative paths (instances/, results/) work from any working directory
 from Experiments.Backend import JoblibRunnerBackend
 
 REGISTRY_PATH = "results/approximations/ex10_runtime_pure_cx"
